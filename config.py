@@ -1,5 +1,6 @@
 """ResumeMailer 配置管理 — 本地 JSON 存储"""
 import json
+from datetime import datetime
 import os
 from pathlib import Path
 from dataclasses import dataclass, asdict
@@ -300,3 +301,37 @@ def already_contacted() -> dict:
             if a:
                 out[a] = max(out.get(a, ""), str(e.get("time", "")))
     return out
+
+
+def factory_reset() -> str:
+    """把配置/日志/附件整体挪到备份目录，再写回一份出厂配置。返回备份目录路径（没东西可备份时为空）。
+
+    不直接删：万一误点，原数据还在 backup-<时间戳> 里。
+    """
+    _ensure_dir()
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    moves = [(CONFIG_FILE, "config.json"), (LOG_FILE, "send_log.json"),
+             (CONFIG_DIR / "delivery.json", "delivery.json")]
+    moved = [(src, name) for src, name in moves if src.exists()]
+    has_attach = ATTACH_DIR.exists() and any(ATTACH_DIR.iterdir())
+    backup = ""
+    if moved or has_attach:
+        backup_dir = CONFIG_DIR / f"backup-{stamp}"
+        backup_dir.mkdir(parents=True, exist_ok=True)
+        for src, name in moved:
+            src.replace(backup_dir / name)
+        if has_attach:
+            ATTACH_DIR.replace(backup_dir / "attachments")
+            ATTACH_DIR.mkdir(parents=True, exist_ok=True)
+        for broken in CONFIG_DIR.glob("config.broken-*.json"):
+            try:
+                broken.replace(backup_dir / broken.name)
+            except OSError:
+                pass
+        backup = str(backup_dir)
+
+    cfg = AppConfig()
+    cfg.body_template = DEFAULT_BODY_TEMPLATE
+    cfg.subject_template = DEFAULT_SUBJECT_TEMPLATE
+    save_config(cfg)                     # 写回出厂配置（空邮箱、空 Key、默认正文）
+    return backup

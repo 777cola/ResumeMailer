@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 
 from config import (EMAIL_PRESETS, load_config, save_config, EmailConfig, ATTACH_DIR,
                     LOG_FILE, sent_today, already_contacted, load_log,
-                    DEFAULT_BODY_TEMPLATE, DEFAULT_SUBJECT_TEMPLATE)
+                    DEFAULT_BODY_TEMPLATE, DEFAULT_SUBJECT_TEMPLATE, factory_reset)
 from engine.excel_parser import generate_template, parse_workbook, parse_tsv
 from engine.file_reader import file_kind, mime_of, read_text
 from engine.ai_filler import (ai_chat, ai_fill_template, ai_extract_images,
@@ -159,6 +159,18 @@ def onboarding():
 
 DEMO_USER = {"name": "张小明", "school": "示例大学", "major": "金融学",
              "grade": "27届", "phone": "13800000000", "email": "zhang@example.com"}
+
+
+@app.post("/api/reset")
+def reset_all():
+    """恢复出厂：先把配置/日志/附件挪进 backup-时间戳，再写回默认配置"""
+    if jobs.active_job_id():
+        raise HTTPException(409, "还有批次在发送，先取消再重置")
+    try:
+        backup = factory_reset()
+    except Exception as e:
+        raise HTTPException(500, f"重置失败：{e}")
+    return {"ok": True, "backup": backup}
 
 
 @app.post("/api/demo/load")

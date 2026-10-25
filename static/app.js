@@ -18,6 +18,12 @@ const esc = s => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;');
 
+// 恢复出厂后刷新页面：把提示接上（toast 会随刷新消失）
+setTimeout(() => {
+  const notice = localStorage.getItem('rm_reset_notice');
+  if (notice) { localStorage.removeItem('rm_reset_notice'); toast(notice, 'success', 12000); }
+}, 600);
+
 function toast(msg, type = 'info', ms = 3200) {
   const el = $('toast');
   el.textContent = msg;
@@ -790,6 +796,28 @@ document.addEventListener('click', e => {
   ta.focus();
   ta.selectionStart = ta.selectionEnd = start + token.length;
   if ($('mailPreview')) queueMailPreview();
+});
+
+// 恢复出厂：清空全部设置（先备份）
+$('resetAllBtn').addEventListener('click', async () => {
+  const ok = confirm(
+    '恢复出厂设置？\n\n' +
+    '会清空：\n' +
+    '· 邮箱地址与授权码\n' +
+    '· AI Key 与模型设置\n' +
+    '· 个人信息、正文与主题\n' +
+    '· 收件人名单（' + recipients.length + ' 条）\n' +
+    '· 已上传的简历附件\n' +
+    '· 投递记录与退信、回复状态\n\n' +
+    '原数据会先备份一份（backup-日期时间），误点还能找回。'
+  );
+  if (!ok) return;
+  try {
+    const res = await api('POST', '/api/reset', {});
+    localStorage.setItem('rm_reset_notice',
+      res.backup ? `已恢复出厂设置；原数据备份在 ${res.backup}` : '已恢复出厂设置（原本就没有数据）');
+    location.reload();
+  } catch (e) { toast(e.message, 'error', 8000); }
 });
 
 $('resetBodyBtn').addEventListener('click', () => {

@@ -866,6 +866,46 @@ def test_render_email_fixed_body_mode():
     assert render_email(rec2, user, body, "", render_body=False)["body"] == fixed["body"]
 
 
+def test_factory_reset_backs_up_and_restores_defaults():
+    """恢复出厂：原文件进 backup-*，配置回到默认（空邮箱/空 Key/默认正文/0 收件人）"""
+    import importlib, json, os, shutil, tempfile
+    tmp = tempfile.mkdtemp(prefix="rm_reset_")
+    old = os.environ.get("RESUMEMAILER_DATA")
+    os.environ["RESUMEMAILER_DATA"] = tmp
+    try:
+        import config
+        importlib.reload(config)
+        cfg = config.load_config()
+        cfg.email.email = "me@qq.com"
+        cfg.email.auth_code = "secret"
+        cfg.body_mode = "vars"
+        cfg.last_recipients = [{"company": "X", "email": "a@example.com", "vars": {}}]
+        config.save_config(cfg)
+        config.LOG_FILE.write_text(json.dumps([{"email": "a@example.com"}]), encoding="utf-8")
+        config.ATTACH_DIR.mkdir(parents=True, exist_ok=True)
+        (config.ATTACH_DIR / "简历.pdf").write_bytes(b"%PDF-1.4")
+
+        backup = config.factory_reset()
+        assert backup and os.path.isdir(backup), backup
+        names = sorted(os.listdir(backup))
+        assert "config.json" in names and "attachments" in names, names
+
+        fresh = config.load_config()
+        assert fresh.email.email == "" and fresh.email.auth_code == ""
+        assert fresh.body_mode == "fixed"
+        assert fresh.last_recipients == []
+        assert fresh.body_template == config.DEFAULT_BODY_TEMPLATE
+        assert config.load_log() == []
+        assert list(config.ATTACH_DIR.iterdir()) == []
+    finally:
+        if old is None:
+            os.environ.pop("RESUMEMAILER_DATA", None)
+        else:
+            os.environ["RESUMEMAILER_DATA"] = old
+        importlib.reload(config)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_")]
     failed = 0
