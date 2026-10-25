@@ -152,6 +152,7 @@ class AppConfig:
     user: UserInfo = None
     body_template: str = ""
     body_mode: str = "fixed"       # "fixed"=所有邮件正文一模一样（默认）；"vars"=按收件人定制
+    body_confirmed_at: str = ""    # 用户点过「保存正文与主题」的时间
     subject_template: str = ""
     send_rate: int = DEFAULT_RATE
     daily_limit: int = 0            # 0 = 不限制
@@ -204,6 +205,7 @@ def load_config() -> AppConfig:
         cfg.user = UserInfo(**data.get("user", {}))
         cfg.body_template = data.get("body_template", DEFAULT_BODY_TEMPLATE)
         cfg.body_mode = data.get("body_mode") if data.get("body_mode") in ("vars", "fixed") else "fixed"
+        cfg.body_confirmed_at = data.get("body_confirmed_at", "")
         cfg.subject_template = data.get("subject_template", DEFAULT_SUBJECT_TEMPLATE)
         cfg.send_rate = data.get("send_rate", DEFAULT_RATE)
         cfg.daily_limit = data.get("daily_limit", 0)
@@ -232,6 +234,7 @@ def save_config(cfg: AppConfig):
         "user": asdict(cfg.user),
         "body_template": cfg.body_template,
         "body_mode": cfg.body_mode,
+        "body_confirmed_at": cfg.body_confirmed_at,
         "subject_template": cfg.subject_template,
         "send_rate": cfg.send_rate,
         "daily_limit": cfg.daily_limit,

@@ -906,6 +906,23 @@ def test_factory_reset_backs_up_and_restores_defaults():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_onboarding_body_step_honest():
+    """出厂默认正文不算「已完成」；改过 / 点过保存 / 花括号已替换才算"""
+    from types import SimpleNamespace
+    import config, server
+
+    def cfg(body, subject="申请-{姓名}", confirmed="", mode="fixed"):
+        return SimpleNamespace(body_template=body, subject_template=subject,
+                               body_confirmed_at=confirmed, body_mode=mode)
+
+    assert server._body_step_done(cfg(config.DEFAULT_BODY_TEMPLATE)) is False   # 出厂默认
+    assert server._body_step_done(cfg("")) is False                             # 空
+    assert server._body_step_done(cfg("我改过的一句话")) is True                 # 改过
+    assert server._body_step_done(cfg(config.DEFAULT_BODY_TEMPLATE, confirmed="2026-10-25 09:00")) is True
+    assert server._body_step_done(cfg("没有花括号的成稿")) is True
+    assert server._body_step_done(cfg(config.DEFAULT_BODY_TEMPLATE, subject="")) is False
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_")]
     failed = 0

@@ -119,6 +119,17 @@ DEMO_BODY = """尊敬的{HR}：
 邮箱：{邮箱}"""
 
 
+def _body_step_done(cfg) -> bool:
+    body = (cfg.body_template or "").strip()
+    if not body or not (cfg.subject_template or "").strip():
+        return False
+    if (cfg.body_confirmed_at or "").strip():
+        return True                     # 点过「保存正文与主题」= 自己确认过
+    if body != DEFAULT_BODY_TEMPLATE.strip():
+        return True                     # 用户改过正文
+    return "{" not in body              # 没花括号了 = 已经是能直接发的成稿
+
+
 @app.get("/api/onboarding")
 def onboarding():
     """上手清单的真实状态，前端据此打勾"""
@@ -137,7 +148,8 @@ def onboarding():
          "tab": "attachments",
          "detail": f"{len(attachments)} 个文件" if attachments else ""},
         {"key": "body", "title": "确认正文与主题",
-         "done": bool((cfg.body_template or "").strip() and (cfg.subject_template or "").strip()),
+         # 出厂的默认正文不算「已完成」：得是你改过的，或者（统一正文模式下）花括号已经换成真信息
+         "done": _body_step_done(cfg),
          "hint": "变量写成 {姓名} {公司名} {岗位}，发送时逐封替换",
          "tab": "body", "detail": ""},
         {"key": "recipients", "title": "导入收件人",
@@ -279,6 +291,8 @@ def save_settings(data: dict):
     cfg = load_config()
     if "body_template" in data:
         cfg.body_template = data["body_template"] or ""
+        from datetime import datetime as _dt
+        cfg.body_confirmed_at = _dt.now().strftime("%Y-%m-%d %H:%M")
     if data.get("body_mode") in ("vars", "fixed"):
         cfg.body_mode = data["body_mode"]
     if "subject_template" in data:
