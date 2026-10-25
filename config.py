@@ -12,6 +12,8 @@ CONFIG_DIR = Path(_DATA_DIR) if _DATA_DIR else (Path.home() / ".resumemailer")
 CONFIG_FILE = CONFIG_DIR / "config.json"
 LOG_FILE = CONFIG_DIR / "send_log.json"
 ATTACH_DIR = CONFIG_DIR / "attachments"
+EVENT_FILE = CONFIG_DIR / "events.json"      # 系统操作记录（恢复出厂等），不随重置清空
+MAX_EVENTS = 200
 
 # 常见邮箱预设
 EMAIL_PRESETS = {
@@ -181,6 +183,33 @@ def _ensure_dir():
     ATTACH_DIR.mkdir(parents=True, exist_ok=True)
 
 
+def load_events() -> list:
+    """系统操作记录，最新在前"""
+    try:
+        if not EVENT_FILE.exists():
+            return []
+        return json.loads(EVENT_FILE.read_text(encoding="utf-8")) or []
+    except Exception:
+        return []
+
+
+def add_event(kind: str, text: str) -> dict:
+    """记一条系统操作（恢复出厂、清空日志这类），返回这条记录"""
+    _ensure_dir()
+    events = load_events()
+    entry = {"time": datetime.now().strftime("%Y-%m-%d %H:%M"), "type": kind, "text": text}
+    events.insert(0, entry)
+    events = events[:MAX_EVENTS]
+    tmp = EVENT_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(events, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, EVENT_FILE)
+    try:
+        os.chmod(EVENT_FILE, 0o600)
+    except OSError:
+        pass
+    return entry
+
+
 def ai_base_url(provider: str, custom: str = "") -> str:
     if provider == "自定义（OpenAI 兼容）":
         return (custom or "").strip().rstrip("/")
@@ -319,8 +348,13 @@ def factory_reset() -> str:
     has_attach = ATTACH_DIR.exists() and any(ATTACH_DIR.iterdir())
     backup = ""
     if moved or has_attach:
+        # 同一秒内连点两次会重名：撞了就加 -2/-3，绝不覆盖上一份备份
         backup_dir = CONFIG_DIR / f"backup-{stamp}"
-        backup_dir.mkdir(parents=True, exist_ok=True)
+        n = 2
+        while backup_dir.exists():
+            backup_dir = CONFIG_DIR / f"backup-{stamp}-{n}"
+            n += 1
+        backup_dir.mkdir(parents=True)
         for src, name in moved:
             src.replace(backup_dir / name)
         if has_attach:
@@ -337,4 +371,6 @@ def factory_reset() -> str:
     cfg.body_template = DEFAULT_BODY_TEMPLATE
     cfg.subject_template = DEFAULT_SUBJECT_TEMPLATE
     save_config(cfg)                     # 写回出厂配置（空邮箱、空 Key、默认正文）
+    add_event("reset", f"恢复出厂设置；原数据备份在 {backup}" if backup
+              else "恢复出厂设置（原本没有可备份的数据）")
     return backup

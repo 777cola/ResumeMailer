@@ -1315,7 +1315,23 @@ async function loadLogs() {
         <td style="color:${log.success ? '#888' : '#b3261e'}">${esc(log.error || '-')}</td></tr>`;
     }).join('');
   } catch (e) { toast(e.message, 'error'); }
+  loadEvents();
 }
+
+async function loadEvents() {
+  const table = $('eventTable');
+  if (!table) return;
+  const tbody = table.querySelector('tbody');
+  try {
+    const res = await api('GET', '/api/events');
+    const rows = res.events || [];
+    tbody.innerHTML = rows.length
+      ? rows.map(ev => `<tr><td>${esc(ev.time || '')}</td><td>${esc(ev.text || '')}</td></tr>`).join('')
+      : '<tr><td colspan="2" class="tip" style="color:#8a99ab;">还没有系统操作记录。</td></tr>';
+  } catch (e) { /* 读不到不影响投递记录 */ }
+}
+
+
 $('refreshLogsBtn').addEventListener('click', loadLogs);
 $('exportLogsBtn').addEventListener('click', () => download('/api/report/export'));
 $('clearLogsBtn').addEventListener('click', async () => {

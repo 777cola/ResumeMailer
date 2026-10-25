@@ -897,6 +897,16 @@ def test_factory_reset_backs_up_and_restores_defaults():
         assert fresh.body_template == config.DEFAULT_BODY_TEMPLATE
         assert config.load_log() == []
         assert list(config.ATTACH_DIR.iterdir()) == []
+
+        # 重置这件事本身要留下记录（日志页「系统操作」靠它），且备份路径在里面
+        events = config.load_events()
+        assert events and events[0]["type"] == "reset" and backup in events[0]["text"], events
+        assert os.path.isfile(os.path.join(backup, "config.json"))
+
+        # 同一秒内再重置一次：不能覆盖上一份备份
+        again = config.factory_reset()
+        assert again != backup and os.path.isdir(again), again
+        assert len(config.load_events()) == 2
     finally:
         if old is None:
             os.environ.pop("RESUMEMAILER_DATA", None)

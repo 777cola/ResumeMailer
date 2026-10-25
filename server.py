@@ -19,7 +19,8 @@ from fastapi.staticfiles import StaticFiles
 
 from config import (EMAIL_PRESETS, load_config, save_config, EmailConfig, ATTACH_DIR,
                     LOG_FILE, sent_today, already_contacted, load_log,
-                    DEFAULT_BODY_TEMPLATE, DEFAULT_SUBJECT_TEMPLATE, factory_reset)
+                    DEFAULT_BODY_TEMPLATE, DEFAULT_SUBJECT_TEMPLATE, factory_reset,
+                    load_events, add_event)
 from engine.excel_parser import generate_template, parse_workbook, parse_tsv
 from engine.file_reader import file_kind, mime_of, read_text
 from engine.ai_filler import (ai_chat, ai_fill_template, ai_extract_images,
@@ -966,6 +967,12 @@ def send_cancel(job_id: str):
 
 # ── 日志 / 导出 ──
 
+@app.get("/api/events")
+def list_events():
+    """系统操作记录：恢复出厂、清空日志这类"""
+    return {"events": load_events()}
+
+
 @app.get("/api/logs")
 def get_logs():
     logs = recent_logs()
@@ -974,8 +981,11 @@ def get_logs():
 
 @app.delete("/api/logs")
 def clear_logs():
+    count = len(load_log())
     if LOG_FILE.exists():
         LOG_FILE.unlink()
+    if count:
+        add_event("clear_logs", f"清空了 {count} 条发送日志")
     return {"ok": True}
 
 
