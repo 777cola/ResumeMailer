@@ -314,17 +314,17 @@
 
         <div class="body-mode" role="radiogroup" aria-label="正文模式">
           <label class="mode-card">
-            <input type="radio" name="bodyMode" value="vars" checked>
-            <span class="mode-body">
-              <span class="mode-title">每封不一样</span>
-              <span class="mode-desc">正文里的 {姓名} {公司名} {岗位} 等变量按每个收件人替换</span>
-            </span>
-          </label>
-          <label class="mode-card">
-            <input type="radio" name="bodyMode" value="fixed">
+            <input type="radio" name="bodyMode" value="fixed" checked>
             <span class="mode-body">
               <span class="mode-title">所有邮件同一封</span>
               <span class="mode-desc">正文原样发出，一个花括号都不替换</span>
+            </span>
+          </label>
+          <label class="mode-card">
+            <input type="radio" name="bodyMode" value="vars">
+            <span class="mode-body">
+              <span class="mode-title">每封不一样</span>
+              <span class="mode-desc">正文里的 {姓名} {公司名} {岗位} 等变量按每个收件人替换</span>
             </span>
           </label>
         </div>

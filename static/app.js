@@ -645,6 +645,29 @@ function gatherUser() {
   };
 }
 
+// 把个人信息替换进正文/主题（只换本人相关变量，公司名/岗位这类逐封不同的不动）
+function fillPersonalIntoText() {
+  const u = gatherUser();
+  const map = { '姓名': u['姓名'], '学校': u['学校'], '专业': u['专业'],
+                '年级': u['年级'], '电话': u['电话'], '邮箱': u['邮箱'] };
+  let hit = 0;
+  ['bodyEditor', 'subjectEditor'].forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    let text = el.value;
+    Object.entries(map).forEach(([k, v]) => {
+      if (!v) return;
+      const token = `{${k}}`;
+      if (text.includes(token)) {
+        hit += text.split(token).length - 1;
+        text = text.split(token).join(v);
+      }
+    });
+    el.value = text;
+  });
+  return hit;
+}
+
 $('saveUserInfoBtn').addEventListener('click', async () => {
   try {
     const u = gatherUser();
@@ -654,8 +677,16 @@ $('saveUserInfoBtn').addEventListener('click', async () => {
     });
     config.user = { name: u['姓名'], school: u['学校'], major: u['专业'],
                     grade: u['年级'], phone: u['电话'], email: u['邮箱'] };
+    const hit = fillPersonalIntoText();
+    if (hit) {
+      await api('POST', '/api/config/settings', {
+        body_template: $('bodyEditor').value,
+        subject_template: $('subjectEditor').value,
+      });
+      if ($('mailPreview')) queueMailPreview();
+    }
     updateVarHint();
-    toast('个人信息已保存', 'success');
+    toast(hit ? `个人信息已保存，正文和主题里替换了 ${hit} 处` : '个人信息已保存', 'success', 5000);
   } catch (e) { toast(e.message, 'error'); }
 });
 
@@ -679,7 +710,7 @@ $('saveBodyBtn').addEventListener('click', async () => {
 // ── 正文模式：每封不一样 / 所有邮件同一封 ──
 function bodyMode() {
   const el = document.querySelector('input[name="bodyMode"]:checked');
-  return el ? el.value : 'vars';
+  return el ? el.value : 'fixed';
 }
 
 function applyBodyMode(mode, opts = {}) {
@@ -690,7 +721,7 @@ function applyBodyMode(mode, opts = {}) {
   const chipTip = document.getElementById('bodyModeHint');
   if (chipTip) {
     chipTip.textContent = fixed
-      ? '所有邮件一字不差，花括号不替换——需要每封不同的信息，切到「每封不一样」'
+      ? '所有邮件一字不差；点上面「保存个人信息」，姓名学校会自动填进正文和主题'
       : '每封按收件人替换变量';
   }
   const fill = $('fillMeBtn');
@@ -966,7 +997,7 @@ function renderPreflight(p) {
   const bodyText = ($('bodyEditor').value || '');
   if (bodyMode() === 'fixed' && /\{[^{}\n]{1,24}\}/.test(bodyText)) {
     const tokens = [...new Set(bodyText.match(/\{[^{}\n]{1,24}\}/g) || [])].join(' ');
-    items.push(['warn', `「所有邮件同一封」模式下花括号不替换，这些会原样发给 HR：${tokens}。要替换就切到「每封不一样」，或点「把个人信息写进正文」。`]);
+    items.push(['warn', `「所有邮件同一封」模式下花括号不替换，这些会原样发给 HR：${tokens}。回「正文」页点「保存个人信息」会自动填进去，或切到「每封不一样」。`]);
   }
   if (/X{3,}/.test(bodyText) || /X{2,}大学|X{2,}专业/.test(bodyText)) {
     items.push(['warn', '正文里还留着 XXX / XXXX大学 这类占位符，发出去就是「我是XXX」。换成自己的信息，或用 {姓名} {学校} 这些变量。']);
@@ -1422,7 +1453,7 @@ async function init() {
 
   $('bodyEditor').value = config.body_template || '';
   $('subjectEditor').value = config.subject_template || '';
-  applyBodyMode(config.body_mode || 'vars', { silent: true });
+  applyBodyMode(config.body_mode || 'fixed', { silent: true });
   $('rateInput').value = config.send_rate || 20;
   $('dailyLimitInput').value = config.daily_limit || 0;
   $('dailyInfo').textContent = config.daily_limit || '不限';
