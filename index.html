@@ -204,11 +204,16 @@ section{padding:80px 24px}
 
 /* ── 截图 ── */
 .shots{background:#fff;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
-.shot{margin-bottom:36px}
-.shot:last-child{margin-bottom:0}
-.shot img{width:100%;border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 30px rgba(26,75,140,.10)}
-.shot figcaption{font-size:13px;color:var(--text-mid);margin-top:12px;display:flex;gap:10px;align-items:baseline}
+.shots-inner{max-width:1060px;margin:0 auto}
+.shot{margin:0}
+.shot img{width:100%;height:auto;border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 34px rgba(26,75,140,.12)}
+.shot figcaption{font-size:12.5px;color:var(--text-light);margin-top:12px;display:flex;gap:10px;align-items:baseline}
 .shot .no{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent);font-weight:600;flex:none}
+.shot-notes{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:26px}
+.shot-notes li{position:relative;padding-left:24px;font-size:13px;line-height:1.6;color:var(--text-mid)}
+.shot-notes li::before{content:'→';position:absolute;left:0;top:0;color:var(--primary);font-weight:600;font-size:12px}
+.shot-notes b{color:var(--text);font-weight:600;display:block;margin-bottom:4px;font-size:13.5px}
+@media(max-width:860px){.shot-notes{grid-template-columns:1fr;gap:14px;margin-top:20px}}
 
 /* ── 变量演示 ── */
 .vars{background:#fff}
@@ -592,20 +597,19 @@ footer a:hover{text-decoration:underline}
   <div class="wrap">
     <div class="section-header">
       <h2 data-i18n="shots.title">界面长什么样</h2>
-      <p data-i18n="shots.sub">下面是本地运行的实机截图，没有一张是设计稿。</p>
+      <p data-i18n="shots.sub">这是「预览与发送」页的实机截图：每封信先渲染成它该有的样子，再决定发几封。</p>
     </div>
-    <figure class="shot">
-      <img src="shots/recipients.webp" alt="收件人页：Excel 导入、变量列、可编辑表格" loading="lazy" width="2240" height="1869">
-      <figcaption><span class="no">01</span><span data-i18n="shots.c1">收件人：表格里改完自动保存；邮箱写错最致命，发送前会提示再核对一遍。</span></figcaption>
-    </figure>
-    <figure class="shot">
-      <img src="shots/body.webp" alt="正文页：个人信息、主题模板、变量替换、两种发送模式" loading="lazy" width="2240" height="2246">
-      <figcaption><span class="no">02</span><span data-i18n="shots.c2">正文：一个模板加变量，切到「每封不一样」就按每个收件人渲染。</span></figcaption>
-    </figure>
-    <figure class="shot">
-      <img src="shots/send.webp" alt="预览与发送页：预检、逐封预览、先发一封再发剩下" loading="lazy" width="2240" height="1750">
-      <figcaption><span class="no">03</span><span data-i18n="shots.c3">预览与发送：先看每封渲染后的真实样子，再决定发 1 封还是全发。</span></figcaption>
-    </figure>
+    <div class="shots-inner">
+      <figure class="shot">
+        <img src="shots/send.webp" alt="预览与发送页：统计、发送设置、逐封预览、先发一封再发剩下" loading="lazy" width="1800" height="1395">
+        <figcaption><span class="no">01</span><span data-i18n="shots.cap">预览与发送 · 6 位收件人、1 份附件、20 封/分钟</span></figcaption>
+      </figure>
+      <ul class="shot-notes">
+        <li data-i18n-html="shots.n1"><b>每个人看到的主题都不一样</b>实习申请-陈知远-华东理工大学-量化研究实习生</li>
+        <li data-i18n-html="shots.n2"><b>正文按行渲染</b>称呼换成「周女士」，岗位换成「量化研究实习生」</li>
+        <li data-i18n-html="shots.n3"><b>分两步发</b>先发 1 封核对，再发剩下 5 封；也可以全部存草稿</li>
+      </ul>
+    </div>
   </div>
 </section>
 
@@ -1023,10 +1027,11 @@ var I18N = {
   "gD.5": "<b>系统操作记录<\/b>：重置、清空日志连同备份路径都留痕，不会被重置清掉",
   "gD.6": "页面右上角<b>恢复出厂<\/b>：清空邮箱、Key、名单、附件与记录，原数据先备份到 backup-日期时间",
   "shots.title": "界面长什么样",
-  "shots.sub": "下面是本地运行的实机截图，没有一张是设计稿。",
-  "shots.c1": "收件人：表格里改完自动保存；邮箱写错最致命，发送前会提示再核对一遍。",
-  "shots.c2": "正文：一个模板加变量，切到「每封不一样」就按每个收件人渲染。",
-  "shots.c3": "预览与发送：先看每封渲染后的真实样子，再决定发 1 封还是全发。",
+  "shots.sub": "这是「预览与发送」页的实机截图：每封信先渲染成它该有的样子，再决定发几封。",
+  "shots.cap": "预览与发送 · 6 位收件人、1 份附件、20 封/分钟",
+  "shots.n1": "<b>每个人看到的主题都不一样<\/b>实习申请-陈知远-华东理工大学-量化研究实习生",
+  "shots.n2": "<b>正文按行渲染<\/b>称呼换成「周女士」，岗位换成「量化研究实习生」",
+  "shots.n3": "<b>分两步发<\/b>先发 1 封核对，再发剩下 5 封；也可以全部存草稿",
   "vars.title": "一个模板，80 个版本",
   "vars.sub": "表格里每一行就是一份数据，正文和主题里的花括号按行替换。",
   "vars.th0": "#",
@@ -1225,10 +1230,11 @@ var I18N = {
   "gD.5": "<b>系統操作紀錄<\/b>：重設、清空紀錄連同備份路徑都留痕，不會被重設清掉",
   "gD.6": "頁面右上角<b>恢復原廠<\/b>：清空信箱、Key、名單、附件與紀錄，原始資料先備份到 backup-日期時間",
   "shots.title": "介面長什麼樣",
-  "shots.sub": "下面是本機執行的實機截圖，沒有一張是設計稿。",
-  "shots.c1": "收件人：表格裡改完自動儲存；信箱寫錯最致命，寄送前會提示再核對一次。",
-  "shots.c2": "內文：一個範本加變數，切到「每封不一樣」就依每個收件人渲染。",
-  "shots.c3": "預覽與寄送：先看每封渲染後的真實樣貌，再決定寄 1 封還是全部寄出。",
+  "shots.sub": "這是「預覽與寄送」頁的實機截圖：每封信先渲染成它該有的樣子，再決定寄幾封。",
+  "shots.cap": "預覽與寄送 · 6 位收件人、1 份附件、每分鐘 20 封",
+  "shots.n1": "<b>每個人看到的主旨都不一樣<\/b>實習申請-陳知遠-華東理工大學-量化研究實習生",
+  "shots.n2": "<b>內文逐列渲染<\/b>稱謂換成「周女士」，職缺換成「量化研究實習生」",
+  "shots.n3": "<b>分兩步寄<\/b>先寄 1 封核對，再寄剩下 5 封；也可以全部存草稿",
   "vars.title": "一個範本，80 個版本",
   "vars.sub": "表格裡每一列就是一份資料，內文和主旨裡的大括號逐列替換。",
   "vars.th0": "#",
@@ -1427,10 +1433,11 @@ var I18N = {
   "gD.5": "<b>Operation log<\/b>: resets and log clearing are recorded with their backup path",
   "gD.6": "<b>Factory reset<\/b> in the corner: clears mailbox, keys, list, attachments and logs — after backing them up to backup-&lt;timestamp&gt;",
   "shots.title": "What it looks like",
-  "shots.sub": "Real screenshots from a local run. Not mockups.",
-  "shots.c1": "Recipients: edits save themselves; a wrong address is the worst mistake, so you get warned to check before sending.",
-  "shots.c2": "Body: one template plus variables; switch to \"one per recipient\" and it renders per row.",
-  "shots.c3": "Preview & send: see each email as it will render, then send one or send all.",
+  "shots.sub": "A real screenshot of the Preview & send page: every email is rendered the way it will arrive, then you decide how many go out.",
+  "shots.cap": "Preview & send · 6 recipients, 1 attachment, 20/min",
+  "shots.n1": "<b>Everyone gets a different subject<\/b>Internship-Chen Zhiyuan-ECUST-Quant Research Intern",
+  "shots.n2": "<b>Body rendered per row<\/b>Addressed to Ms. Zhou, for the Quant Research Intern role",
+  "shots.n3": "<b>Send in two steps<\/b>One first, verify, then the remaining five; or save all as drafts",
   "vars.title": "One template, 80 versions",
   "vars.sub": "Each row in the sheet is one record. Braces in the subject and body are replaced row by row.",
   "vars.th0": "#",
