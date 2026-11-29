@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ResumeMailer · 简历投递助手 — 批量发送求职邮件</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231A4B8C'/%3E%3Cpath d='M9 12h14v2H9zm0 4h12v2H9zm0 4h10v2H9z' fill='%23fff'/%3E%3C/svg%3E">
+<meta name="description" content="批量发送求职邮件的本地工具">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<meta name="description" content="批量发送求职邮件的本地工具">
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@400..600&display=swap" rel="stylesheet">
 <style>
 /* ── Reset & Base ── */
@@ -16,6 +16,8 @@ html{scroll-behavior:smooth}
 body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:#f8f9fb;color:#1a1a2e;line-height:1.6;-webkit-font-smoothing:antialiased}
 img{max-width:100%;display:block}
 a{color:inherit;text-decoration:none}
+p,li{text-wrap:pretty}
+h1,h2,h3{text-wrap:balance}
 code{font-family:'JetBrains Mono',monospace;font-size:.875em;background:#eef2f7;padding:2px 6px;border-radius:4px}
 
 /* ── Colors ── */
@@ -148,29 +150,101 @@ section{padding:80px 24px}
 .section-header{text-align:center;margin-bottom:48px}
 .section-header h2{font-size:clamp(1.5rem,3vw,2rem);font-weight:700;letter-spacing:-.03em;margin-bottom:8px}
 .section-header p{color:var(--text-mid);max-width:60ch;margin:0 auto;font-size:15px}
-
-/* ── Features ── */
-.features{max-width:1120px;margin:0 auto}
-.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
-.feature-card{
-  background:var(--card);border-radius:12px;padding:24px;
-  box-shadow:var(--shadow);border:1px solid var(--border);
-  transition:transform .2s,box-shadow .2s;
+.wrap{max-width:1120px;margin:0 auto}
+.eyebrow{
+  display:inline-block;font-size:12px;font-weight:700;letter-spacing:.12em;
+  color:var(--accent);text-transform:uppercase;margin-bottom:10px;
 }
-.feature-card:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(26,75,140,.1)}
-.feature-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:14px}
-.feature-card h3{font-size:16px;font-weight:600;margin-bottom:6px}
-.feature-card p{font-size:13px;color:var(--text-mid);line-height:1.6}
-@media(max-width:768px){.feature-grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:480px){.feature-grid{grid-template-columns:1fr}}
 
-/* ── How it works ── */
+/* ── Stats ── */
+.stats{background:var(--primary);color:#fff}
+.stats-grid{max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:24px;text-align:center}
+.stat-item .num{font-size:clamp(2rem,3vw,2.8rem);font-weight:700;letter-spacing:-.03em}
+.stat-item .label{font-size:14px;opacity:.75;margin-top:4px}
+@media(max-width:640px){.stats-grid{grid-template-columns:1fr;gap:20px}}
+
+/* ── 对照：手动 vs 用它 ── */
+.compare{background:#fff;border-top:1px solid var(--border)}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:1000px;margin:0 auto}
+.compare-col{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:28px}
+.compare-col.good{background:#f5f9ff;border-color:#cfe0f7}
+.compare-col h3{font-size:15px;font-weight:700;letter-spacing:.01em;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.compare-col .tagline{font-size:12px;color:var(--text-light);margin-bottom:18px}
+.compare-col.good h3{color:var(--primary)}
+.compare-col.bad h3{color:var(--text-mid)}
+.cmp-list{list-style:none;display:flex;flex-direction:column;gap:12px}
+.cmp-list li{display:flex;gap:10px;font-size:13.5px;line-height:1.55;color:var(--text-mid)}
+.cmp-list li::before{
+  content:'×';flex:none;width:18px;height:18px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;margin-top:2px;
+  background:#eceef3;color:#9aa0ae;
+}
+.compare-col.good .cmp-list li::before{content:'✓';background:var(--primary);color:#fff}
+@media(max-width:768px){.compare-grid{grid-template-columns:1fr}}
+
+/* ── 功能分组 ── */
+.groups{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.group{
+  background:var(--card);border:1px solid var(--border);border-radius:14px;padding:28px 28px 24px;
+  box-shadow:var(--shadow);
+}
+.group-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.group-idx{
+  width:26px;height:26px;border-radius:8px;background:var(--primary);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none;
+}
+.group h3{font-size:15.5px;font-weight:700}
+.group p.lead{font-size:13px;color:var(--text-light);margin:0 0 16px 36px}
+.group ul{list-style:none;display:flex;flex-direction:column;gap:10px}
+.group li{position:relative;padding-left:18px;font-size:13.5px;line-height:1.6;color:var(--text-mid)}
+.group li::before{content:'';position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%;background:var(--accent);opacity:.85}
+.group li b{color:var(--text);font-weight:600}
+@media(max-width:860px){.groups{grid-template-columns:1fr}}
+
+/* ── 截图 ── */
+.shots{background:#fff;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.shot{margin-bottom:36px}
+.shot:last-child{margin-bottom:0}
+.shot img{width:100%;border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 30px rgba(26,75,140,.10)}
+.shot figcaption{font-size:13px;color:var(--text-mid);margin-top:12px;display:flex;gap:10px;align-items:baseline}
+.shot .no{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent);font-weight:600;flex:none}
+
+/* ── 变量演示 ── */
+.vars{background:#fff}
+.vars-inner{max-width:1000px;margin:0 auto}
+.vars-table{width:100%;border-collapse:collapse;font-size:13px;margin:24px 0 20px}
+.vars-table th,.vars-table td{border:1px solid var(--border);padding:10px 12px;text-align:left}
+.vars-table th{background:var(--bg);font-weight:600;font-size:12px;color:var(--text-mid);white-space:nowrap}
+.vars-table td{color:var(--text-mid)}
+.vars-table td.k{color:var(--primary);font-weight:600;white-space:nowrap}
+.vars-out{background:#fbfcfe;border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:8px;padding:18px 20px;font-size:13.5px;line-height:1.75;color:var(--text-mid)}
+.vars-out .subj{font-weight:600;color:var(--text);margin-bottom:8px}
+.vars-out code{background:#fff;border:1px solid var(--border)}
+.vars-note{font-size:12.5px;color:var(--text-light);margin-top:18px}
+.tbl-scroll{overflow-x:auto}
+
+/* ── AI 可选 ── */
+.ai{background:var(--bg);border-top:1px solid var(--border)}
+.ai-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:1000px;margin:0 auto}
+.ai-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:26px}
+.ai-card h3{font-size:15px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.ai-card .badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:100px;background:var(--bg);color:var(--text-light);border:1px solid var(--border)}
+.ai-card .badge.on{background:var(--primary-light);color:var(--primary);border-color:#cfe0f7}
+.ai-card p{font-size:13.5px;color:var(--text-mid);line-height:1.65}
+.ai-card ul{list-style:none;margin-top:12px;display:flex;flex-direction:column;gap:9px}
+.ai-card li{font-size:13.5px;color:var(--text-mid);padding-left:18px;position:relative;line-height:1.55}
+.ai-card li::before{content:'→';position:absolute;left:0;top:0;color:var(--primary);font-size:12px}
+.ai-note{max-width:1000px;margin:20px auto 0;font-size:12.5px;color:var(--text-light);line-height:1.7}
+@media(max-width:768px){.ai-grid{grid-template-columns:1fr}}
+
+/* ── 五步 ── */
 .how-it-works{background:#fff;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
 .how-container{max-width:1120px;margin:0 auto}
 .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;counter-reset:step}
 .step-card{text-align:center;padding:24px 16px;position:relative}
 .step-card::after{
-  content:'→';position:absolute;right:-10px;top:50%;transform:translateY(-50%);
+  content:'→';position:absolute;right:-10px;top:38px;
   font-size:20px;color:var(--border);font-weight:300;
 }
 .step-card:last-child::after{display:none}
@@ -198,16 +272,73 @@ section{padding:80px 24px}
 }
 .provider-chip:hover{border-color:var(--primary);box-shadow:0 2px 8px rgba(26,75,140,.08)}
 .provider-chip .logo{width:20px;height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.providers .note{margin-top:20px;font-size:13px;color:var(--text-light)}
 
-/* ── Stats ── */
-.stats{background:var(--primary);color:#fff}
-.stats-grid{max-width:800px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:24px;text-align:center}
-.stat-item .num{font-size:clamp(2rem,3vw,2.8rem);font-weight:700;letter-spacing:-.03em}
-.stat-item .label{font-size:14px;opacity:.75;margin-top:4px}
+/* ── 适合谁 / 不适合谁 ── */
+.who{background:#fff;border-top:1px solid var(--border)}
+.who-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:24px;max-width:1000px;margin:0 auto}
+.who-card{border:1px solid var(--border);border-radius:14px;padding:28px;background:var(--bg)}
+.who-card h3{font-size:15px;font-weight:700;margin-bottom:14px}
+.who-card ul{list-style:none;display:flex;flex-direction:column;gap:11px}
+.who-card li{font-size:13.5px;color:var(--text-mid);padding-left:20px;position:relative;line-height:1.55}
+.who-card li::before{position:absolute;left:0;top:0;font-size:13px}
+.who-card.yes li::before{content:'✓';color:var(--primary);font-weight:700}
+.who-card.no li::before{content:'—';color:var(--text-light)}
+.who-card.no{background:#fff}
+@media(max-width:768px){.who-grid{grid-template-columns:1fr}}
 
-/* ── Open Source ── */
-.oss{background:#fff}
+/* ── 失败处理表 ── */
+.trouble{padding-top:0}
+.trouble-table{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.trouble-table th,.trouble-table td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+.trouble-table th{background:var(--bg);font-size:12px;color:var(--text-mid);font-weight:600;white-space:nowrap}
+.trouble-table tr:last-child td{border-bottom:0}
+.trouble-table td:first-child{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent);white-space:nowrap}
+@media(max-width:640px){.trouble-table td:first-child{white-space:normal}}
+
+/* ── 下载 ── */
+.download{background:#fff;border-top:1px solid var(--border)}
+.dl-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:1000px;margin:0 auto 24px}
+.dl-card{display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:24px;transition:border-color .2s,box-shadow .2s,transform .2s}
+.dl-card:hover{border-color:#cfe0f7;box-shadow:0 6px 24px rgba(26,75,140,.10);transform:translateY(-2px)}
+.dl-go{display:inline-block;margin-top:auto;padding-top:14px;font-size:12.5px;font-weight:600;color:var(--primary)}
+.dl-card h3{font-size:15px;font-weight:700;margin-bottom:4px}
+.dl-card .meta{font-size:12.5px;color:var(--text-light);margin-bottom:14px}
+.dl-card p{font-size:13px;color:var(--text-mid);line-height:1.6}
+.dl-card p+p{margin-top:8px}
+.dl-card .file{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--primary);background:#fff;border:1px solid var(--border);border-radius:6px;padding:6px 10px;display:inline-block;margin-bottom:12px}
+.dl-note{max-width:1000px;margin:22px auto 0;font-size:12.5px;color:var(--text-light);line-height:1.7}
+@media(max-width:768px){.dl-grid{grid-template-columns:1fr}}
+
+/* ── 隐私 ── */
+.privacy{background:var(--primary);color:#fff}
+.privacy .section-header h2{color:#fff}
+.privacy .section-header p{color:rgba(255,255,255,.72)}
+.privacy-list{max-width:820px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:18px 32px;list-style:none}
+.privacy-list li{font-size:13.5px;line-height:1.6;color:rgba(255,255,255,.88);padding-left:22px;position:relative}
+.privacy-list li::before{content:'✓';position:absolute;left:0;top:0;color:#8fb6ec;font-weight:700}
+.privacy-list li b{color:#fff}
+@media(max-width:640px){.privacy-list{grid-template-columns:1fr}}
+
+/* ── FAQ ── */
+.faq{background:#fff}
+.faq-list{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.faq-item{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:0 20px}
+.faq-item summary{
+  cursor:pointer;list-style:none;padding:16px 0;font-size:14px;font-weight:600;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary::after{content:'+';color:var(--primary);font-size:18px;font-weight:400;flex:none;transition:transform .2s}
+.faq-item[open] summary::after{content:'−'}
+.faq-item p{font-size:13.5px;color:var(--text-mid);line-height:1.7;padding:0 0 16px}
+
+/* ── Open Source / CTA ── */
+.oss{background:#fff;border-top:1px solid var(--border)}
 .oss-content{max-width:800px;margin:0 auto;text-align:center}
+.code-block{background:#1a1a2e;color:#e0e0e0;border-radius:10px;padding:20px 24px;text-align:left;font-family:'JetBrains Mono',monospace;font-size:13.5px;line-height:1.8;overflow-x:auto;margin-bottom:24px}
+.code-block .p{color:#6b9fff}
+.code-block .c{color:#888}
 .oss-card{
   background:var(--bg);border-radius:12px;padding:32px 40px;margin-top:28px;
   display:flex;align-items:center;justify-content:space-between;gap:24px;
@@ -259,32 +390,34 @@ footer a:hover{text-decoration:underline}
     ResumeMailer
   </a>
   <div class="nav-links">
+    <a href="#compare" data-i18n="nav.why">为什么</a>
     <a href="#features" data-i18n="nav.features">功能</a>
-    <a href="#how" data-i18n="nav.how">使用流程</a>
-    <a href="#oss" data-i18n="nav.oss">开源</a>
+    <a href="#shots" data-i18n="nav.shots">界面</a>
+    <a href="#download" data-i18n="nav.download">下载</a>
+    <a href="#faq" data-i18n="nav.faq">常见问题</a>
     <a href="https://github.com/777cola/ResumeMailer" target="_blank" rel="noopener">GitHub</a>
     <div class="lang-toggle" id="langToggle" role="group" aria-label="Language / 語言">
       <button class="lang-item active" data-lang="zh" type="button">简<span class="full"><span>简体中文</span></span></button>
       <button class="lang-item" data-lang="hant" type="button">繁<span class="full"><span>繁體中文</span></span></button>
       <button class="lang-item" data-lang="en" type="button">EN<span class="full"><span>English</span></span></button>
     </div>
-    <a href="#oss" class="nav-cta" data-i18n="nav.cta">立即使用 →</a>
+    <a href="#download" class="nav-cta" data-i18n="nav.cta">立即使用 →</a>
   </div>
 </nav>
 
 <!-- ── Hero ── -->
 <section class="hero" id="hero">
   <div class="hero-left">
-    <div class="hero-badge animate-in" data-i18n="hero.badge">开源 · 免费 · 本地安全</div>
+    <div class="hero-badge animate-in" data-i18n="hero.badge">开源 · 免费 · 只在本机运行</div>
     <h1 class="animate-in delay-1" data-i18n-html="hero.title">批量投递简历，<br><span>一封都不落下</span></h1>
     <p class="animate-in delay-2" data-i18n-html="hero.desc">
-      准备一份收件人名单（表格、截图、聊天记录都行）、一份简历、一段正文，<br>
-      剩下的逐封填写、加附件、按节奏发送，都交给它。<br>
-      开源、免费，只在你自己的电脑上跑。
+      给它一份收件人名单、一份简历、一段正文：逐封换掉公司名和岗位、附上简历、按 20 封/分钟发出，
+      哪封成功、哪封退信都记下来。<br>
+      开源免费，邮箱授权码只存在你自己的电脑上。
     </p>
     <div class="hero-actions animate-in delay-3">
-      <a href="#oss" class="btn-primary" data-i18n="hero.cta1">快速开始</a>
-      <a href="#features" class="btn-outline" data-i18n="hero.cta2">了解功能</a>
+      <a href="#download" class="btn-primary" data-i18n="hero.cta1">下载安装包</a>
+      <a href="#features" class="btn-outline" data-i18n="hero.cta2">它能做什么</a>
       <a href="https://github.com/777cola/ResumeMailer" target="_blank" rel="noopener" class="btn-outline">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
         <span data-i18n="hero.star">Star on GitHub</span>
@@ -348,99 +481,236 @@ footer a:hover{text-decoration:underline}
 <!-- ── Stats ── -->
 <section class="stats">
   <div class="stats-grid">
-    <div class="stat-item"><div class="num">100%</div><div class="label" data-i18n="stats.l1">本地安全 · 数据不出库</div></div>
-    <div class="stat-item"><div class="num" data-i18n="stats.n2">5 步</div><div class="label" data-i18n="stats.l2">配置到发送，极简流程</div></div>
-    <div class="stat-item"><div class="num">5+</div><div class="label" data-i18n="stats.l3">AI 提供商支持</div></div>
+    <div class="stat-item"><div class="num" data-i18n="stats.n1">20 封/分钟</div><div class="label" data-i18n="stats.l1">默认发送速度，可调</div></div>
+    <div class="stat-item"><div class="num" data-i18n="stats.n2">25 MB</div><div class="label" data-i18n="stats.l2">单封邮件附件上限</div></div>
+    <div class="stat-item"><div class="num" data-i18n="stats.n3">30 天</div><div class="label" data-i18n="stats.l3">投递记录，可导出 Excel</div></div>
   </div>
 </section>
 
-<!-- ── Features ── -->
+<!-- ── 对照 ── -->
+<section class="compare" id="compare">
+  <div class="wrap">
+    <div class="section-header">
+      <div class="eyebrow" data-i18n="compare.eyebrow">它解决什么问题</div>
+      <h2 data-i18n="compare.title">同样的 80 家，两种做法</h2>
+      <p data-i18n="compare.sub">不是把群发做得更快，是把「每封都像单独写的」这件事变成可重复的流程。</p>
+    </div>
+    <div class="compare-grid">
+      <div class="compare-col bad">
+        <h3 data-i18n="compare.badTitle">手动投 80 家</h3>
+        <div class="tagline" data-i18n="compare.badSub">一晚上，还得靠记性</div>
+        <ul class="cmp-list">
+          <li data-i18n="compare.bad1">简历下载 80 次，附件上传 80 遍</li>
+          <li data-i18n="compare.bad2">复制粘贴 80 遍模板，忘改公司名 3 次</li>
+          <li data-i18n="compare.bad3">Excel 对着网页邮箱，一封封点发送</li>
+          <li data-i18n="compare.bad4">被限流了才知道，后半段全部失败</li>
+          <li data-i18n="compare.bad5">谁回信了、谁退信了，全靠自己记</li>
+        </ul>
+      </div>
+      <div class="compare-col good">
+        <h3 data-i18n="compare.goodTitle">用它投 80 家</h3>
+        <div class="tagline" data-i18n="compare.goodSub">填一张表，剩下交给程序</div>
+        <ul class="cmp-list">
+          <li data-i18n="compare.good1">表格填完，简历勾一次，每封都带上</li>
+          <li data-i18n="compare.good2">{公司名}、{岗位} 自动换，邮件主题也换</li>
+          <li data-i18n="compare.good3">先发自己一封，再发第一封，确认无误再发剩下的</li>
+          <li data-i18n="compare.good4">按分钟限速 + 每日上限，到顶自动停并说明原因</li>
+          <li data-i18n="compare.good5">退信、回复、投递时间都进记录表，一键导出 Excel</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── 功能分组 ── -->
 <section class="features" id="features">
-  <div class="section-header">
-    <h2 data-i18n="features.title">功能特点</h2>
-    <p data-i18n="features.sub">一个工具，覆盖求职投递全流程——从 Excel 导入到一键发送。</p>
-  </div>
-  <div class="feature-grid">
-    <div class="feature-card">
-      <div class="feature-icon" style="background:#e8f0fe"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="20" height="20" rx="5" fill="#1A4B8C"/><path d="M4 6h12v8H4V6z" stroke="white" stroke-width="1.2" fill="none"/><path d="M4 6l6 5 6-5" stroke="white" stroke-width="1.2" fill="none"/></svg></div>
-      <h3 data-i18n="f1.t">邮件发送</h3>
-      <p data-i18n="f1.d">支持 SMTP 直接发送或 IMAP 存草稿审核后再发。两种模式灵活切换，满足不同审慎需求。</p>
+  <div class="wrap">
+    <div class="section-header">
+      <h2 data-i18n="what.title">它具体能做什么</h2>
+      <p data-i18n="what.sub">下面每一条都是这个版本已经实现的功能，不是路线图。</p>
     </div>
-    <div class="feature-card">
-      <div class="feature-icon" style="background:#e8f5e9"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="20" height="20" rx="5" fill="#1A4B8C"/><circle cx="10" cy="7" r="3" stroke="white" stroke-width="1.2" fill="none"/><path d="M5 16c0-3 2-5 5-5s5 2 5 5" stroke="white" stroke-width="1.2" fill="none"/></svg></div>
-      <h3 data-i18n="f2.t">批量收件人</h3>
-      <p data-i18n="f2.d">上传 Excel 模板一键导入。支持自动解析，覆盖全量收件人信息，批量管理轻松高效。</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon" style="background:#fff3e0"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="20" height="20" rx="5" fill="#1A4B8C"/><path d="M10 3l1 3h-2l1-3z" fill="white"/><rect x="5" y="7" width="10" height="8" rx="2" fill="none" stroke="white" stroke-width="1.2"/><circle cx="7" cy="10" r="1" fill="white"/><circle cx="13" cy="10" r="1" fill="white"/><path d="M9 13c.5.5 1.5.5 2 0" stroke="white" stroke-width="1" fill="none"/></svg></div>
-      <h3 data-i18n="f3.t">AI 自动填充</h3>
-      <p data-i18n="f3.d">粘贴公司或岗位信息，AI 自动提取公司名、邮箱、主题，再不用手动逐条录入。</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon" style="background:#f3e5f5"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="20" height="20" rx="5" fill="#1A4B8C"/><path d="M5 14l1-2 6-6 2 2-6 6-2 1-1-1z" stroke="white" stroke-width="1.2" fill="none"/></svg></div>
-      <h3 data-i18n="f4.t">变量替换正文</h3>
-      <p data-i18n-html="f4.d">支持 <code>{公司名}</code> <code>{姓名}</code> <code>{学校}</code> 等变量，一封模板自动适配每一家公司。</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon" style="background:#e0f2f1"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="20" height="20" rx="5" fill="#1A4B8C"/><path d="M9 5v7a2 2 0 004 0V6a3 3 0 00-6 0v7a4 4 0 008 0V5" stroke="white" stroke-width="1.2" fill="none"/></svg></div>
-      <h3 data-i18n="f5.t">附件管理</h3>
-      <p data-i18n="f5.d">上传简历、求职信等附件，自动附加到每一封邮件。拖拽上传，批量管理。</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon" style="background:#fce4ec"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="20" height="20" rx="5" fill="#1A4B8C"/><rect x="5" y="3" width="10" height="14" rx="1" stroke="white" stroke-width="1.2" fill="none"/><path d="M7 8h6M7 11h4M7 14h5" stroke="white" stroke-width="1" stroke-linecap="round"/></svg></div>
-      <h3 data-i18n="f6.t">发送日志</h3>
-      <p data-i18n="f6.d">完整发送历史，失败自动标记，支持重试。每次投递都有据可查，不遗漏任何一封。</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon" style="background:#e8eaf6"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="20" height="20" rx="5" fill="#1A4B8C"/><path d="M4 4h8l4 4v8H4V4z" stroke="white" stroke-width="1.2" fill="none"/><path d="M4 8h8V4" stroke="white" stroke-width="1.2" fill="none"/><path d="M10 14l-2-2M10 14l2-2M10 14v-4" stroke="white" stroke-width="1" stroke-linecap="round"/></svg></div>
-      <h3 data-i18n="f7.t">AI 对话撰写</h3>
-      <p data-i18n="f7.d">与 AI 对话定制邮件正文，不满意随时修改。AI 理解语境，生成得体表达。</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon" style="background:#fff8e1"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="20" height="20" rx="5" fill="#1A4B8C"/><rect x="7" y="3" width="6" height="14" rx="2" stroke="white" stroke-width="1.2" fill="none"/><circle cx="10" cy="6" r="1.5" fill="#E86C00"/><circle cx="10" cy="10" r="1.5" fill="#FFD700"/><circle cx="10" cy="14" r="1.5" fill="#4CAF50"/></svg></div>
-      <h3 data-i18n="f8.t">智能限速</h3>
-      <p data-i18n="f8.d">可配置发送速率，避免触发反垃圾机制。默认 20 封/分钟，安心批量投递。</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon" style="background:#f1f8e9"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="20" height="20" rx="5" fill="#1A4B8C"/><path d="M10 3l5 2v4c0 4-2 6-5 7-3-1-5-3-5-7V5l5-2z" stroke="white" stroke-width="1.2" fill="none"/><path d="M8 10l1.5 1.5L12 9" stroke="white" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-      <h3 data-i18n="f9.t">本地安全</h3>
-      <p data-i18n="f9.d">所有密钥、配置、数据全部存储在本地。代码完全开源透明，没有隐私泄露风险。</p>
+    <div class="groups">
+
+      <div class="group">
+        <div class="group-head"><div class="group-idx">A</div><h3 data-i18n="gA.t">收件人：三个入口，怎么方便怎么来</h3></div>
+        <p class="lead" data-i18n="gA.lead">名单怎么来都行，最后都变成一张可编辑的表。</p>
+        <ul>
+          <li data-i18n-html="gA.1"><b>下载 Excel 模板</b>填好传回来——全程不经过 AI，也不用填任何 Key</li>
+          <li data-i18n-html="gA.2"><b>直接从 Excel 复制粘贴</b>，列名写「公司/单位/企业」「邮箱/邮件/email」都认</li>
+          <li data-i18n-html="gA.3"><b>AI 入口</b>：招聘群截图、岗位 PDF、HR 发来的 Word、学校汇总表，最多 6 个文件一起丢进去，自动认公司 / 邮箱 / 岗位</li>
+          <li data-i18n-html="gA.4">一格写多个邮箱（逗号、分号、顿号）会拆成<b>独立邮件</b>，两位 HR 互相看不到地址</li>
+          <li data-i18n-html="gA.5">分批导入按邮箱<b>自动合并</b>：重复的跳过，之前导进来的行不动</li>
+          <li data-i18n-html="gA.6">表格里<b>多加一列就多一个变量</b>，正文可以写 {岗位}、{HR}</li>
+        </ul>
+      </div>
+
+      <div class="group">
+        <div class="group-head"><div class="group-idx">B</div><h3 data-i18n="gB.t">每封信都像单独写的</h3></div>
+        <p class="lead" data-i18n="gB.lead">这是它和「群发工具」最大的区别。</p>
+        <ul>
+          <li data-i18n-html="gB.1"><b>主题也做替换</b>：实习申请-{姓名}-{学校}-{岗位} 按行渲染，不只替换正文</li>
+          <li data-i18n-html="gB.2">个人信息填一次，正文里 <b>9 处占位符</b>一键换掉，还会告诉你还剩几个花括号</li>
+          <li data-i18n-html="gB.3">两种模式随时切：<b>所有邮件同一封</b>（一个花括号都不换）／<b>每封不一样</b>（按行替换）</li>
+          <li data-i18n-html="gB.4">配了 AI 可以<b>读简历自动填</b>姓名、学校、专业、年级、电话、邮箱</li>
+          <li data-i18n-html="gB.5">配了 AI 还能<b>对话改正文</b>：「改短一点」「突出量化经历」，点「使用此正文」才生效</li>
+          <li data-i18n-html="gB.6">正文自动生成 HTML 版（保留换行），比纯文本不容易被判定为垃圾邮件</li>
+        </ul>
+      </div>
+
+      <div class="group">
+        <div class="group-head"><div class="group-idx">C</div><h3 data-i18n="gC.t">发得稳，也拦得住手滑</h3></div>
+        <p class="lead" data-i18n="gC.lead">投简历最贵的错误，是发出去以后才发现。</p>
+        <ul>
+          <li data-i18n-html="gC.1"><b>SMTP 直发</b>，或 <b>IMAP 存草稿</b>——去网页邮箱逐封看过再点发送</li>
+          <li data-i18n-html="gC.2">发送前<b>预检</b>：空变量、没勾附件、重复投递、超每日上限，都会标出来</li>
+          <li data-i18n-html="gC.3">中文附件名（陈知远-简历.pdf）在 Outlook / Foxmail 里<b>不乱码</b>，超过 25MB 提前拦下</li>
+          <li data-i18n-html="gC.4">网络抖动<b>自动重试</b>；修好后勾「跳过已投递」，只补发失败的那几封</li>
+          <li data-i18n-html="gC.5">批内去重 + 对照 30 天历史，提醒「这家你投过了」，可选择跳过</li>
+          <li data-i18n-html="gC.6"><b>实时进度，随时中止</b>；50 封也不卡页面，重启也不丢进度</li>
+        </ul>
+      </div>
+
+      <div class="group">
+        <div class="group-head"><div class="group-idx">D</div><h3 data-i18n="gD.t">发完之后：谁退了、谁回了</h3></div>
+        <p class="lead" data-i18n="gD.lead">投递不是点完发送就结束。</p>
+        <ul>
+          <li data-i18n-html="gD.1"><b>检查退信</b>：扫收件箱里的 Mailer-Daemon，把死地址标出来，下次发送自动跳过</li>
+          <li data-i18n-html="gD.2"><b>识别回复</b>：按发件地址和 In-Reply-To 匹配，HR 换邮箱回信也能认出来</li>
+          <li data-i18n-html="gD.3">最近 <b>30 天投递记录</b>：投了谁、回没回、退没退，一眼看完</li>
+          <li data-i18n-html="gD.4">记录<b>一键导出 Excel</b>，写求职总结或复盘用得上</li>
+          <li data-i18n-html="gD.5"><b>系统操作记录</b>：重置、清空日志连同备份路径都留痕，不会被重置清掉</li>
+          <li data-i18n-html="gD.6">页面右上角<b>恢复出厂</b>：清空邮箱、Key、名单、附件与记录，原数据先备份到 backup-日期时间</li>
+        </ul>
+      </div>
+
     </div>
   </div>
 </section>
 
-<!-- ── How It Works ── -->
+<!-- ── 截图 ── -->
+<section class="shots" id="shots">
+  <div class="wrap">
+    <div class="section-header">
+      <h2 data-i18n="shots.title">界面长什么样</h2>
+      <p data-i18n="shots.sub">下面是本地运行的实机截图，没有一张是设计稿。</p>
+    </div>
+    <figure class="shot">
+      <img src="shots/recipients.webp" alt="收件人页：Excel 导入、变量列、可编辑表格" loading="lazy" width="2240" height="1869">
+      <figcaption><span class="no">01</span><span data-i18n="shots.c1">收件人：表格里改完自动保存；邮箱写错最致命，发送前会提示再核对一遍。</span></figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="shots/body.webp" alt="正文页：个人信息、主题模板、变量替换、两种发送模式" loading="lazy" width="2240" height="2246">
+      <figcaption><span class="no">02</span><span data-i18n="shots.c2">正文：一个模板加变量，切到「每封不一样」就按每个收件人渲染。</span></figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="shots/send.webp" alt="预览与发送页：预检、逐封预览、先发一封再发剩下" loading="lazy" width="2240" height="1750">
+      <figcaption><span class="no">03</span><span data-i18n="shots.c3">预览与发送：先看每封渲染后的真实样子，再决定发 1 封还是全发。</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ── 变量演示 ── -->
+<section class="vars">
+  <div class="wrap vars-inner">
+    <div class="section-header">
+      <h2 data-i18n="vars.title">一个模板，80 个版本</h2>
+      <p data-i18n="vars.sub">表格里每一行就是一份数据，正文和主题里的花括号按行替换。</p>
+    </div>
+    <div class="tbl-scroll">
+      <table class="vars-table">
+        <thead>
+          <tr>
+            <th data-i18n="vars.th0">#</th>
+            <th data-i18n="vars.th1">公司名称</th>
+            <th data-i18n="vars.th2">收件人邮箱</th>
+            <th data-i18n="vars.th3">岗位</th>
+            <th data-i18n="vars.th4">HR</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>远山资本</td><td>hr@example.com</td><td>量化研究实习生</td><td>周女士</td></tr>
+          <tr><td>2</td><td>明河证券</td><td>campus@example.com</td><td>研究助理实习生</td><td>李先生</td></tr>
+          <tr><td>3</td><td>启元基金</td><td>zhaopin@example.com</td><td>行业研究实习生</td><td>王女士</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="vars-out">
+      <div class="subj" data-i18n="vars.rendered">主题模板：实习申请-{姓名}-{学校}-{岗位}</div>
+      <div data-i18n-html="vars.r1">第 1 行渲染成 → <b>实习申请-陈知远-华东理工大学-量化研究实习生</b></div>
+      <div data-i18n-html="vars.r2">正文 → 「尊敬的<b>周女士</b>：您好！我是华东理工大学金融学的<b>陈知远</b>，看到贵司在招<b>量化研究实习生</b>……」</div>
+      <div data-i18n-html="vars.r3">第 2 行渲染成 → <b>实习申请-陈知远-华东理工大学-研究助理实习生</b>，称呼换成<b>李先生</b></div>
+    </div>
+    <p class="vars-note" data-i18n="vars.note">表格里多出来的列都会变成变量；「所有邮件同一封」模式下花括号原样发送，发送前的预检会把它们标出来。</p>
+  </div>
+</section>
+
+<!-- ── AI 可选 ── -->
+<section class="ai">
+  <div class="wrap">
+    <div class="section-header">
+      <h2 data-i18n="ai.title">AI 是可选的，不是前提</h2>
+      <p data-i18n="ai.sub">不填任何 Key，整个流程也能走完。配了 AI，只是少做三件手工活。</p>
+    </div>
+    <div class="ai-grid">
+      <div class="ai-card">
+        <h3><span data-i18n="ai.offTitle">不配 AI</span><span class="badge" data-i18n="ai.offBadge">默认</span></h3>
+        <p data-i18n="ai.offDesc">发信、变量替换、退信识别全部是本地规则，不经过任何模型，也不联网除了你自己的邮箱。</p>
+        <ul>
+          <li data-i18n="ai.off1">配发件邮箱 → 下载模板填收件人 → 传简历 → 写一次正文</li>
+          <li data-i18n="ai.off2">预检 → 先发给自己 → 先发第一封 → 发剩下 / 全部存草稿</li>
+          <li data-i18n="ai.off3">检查退信与回复 → 投递记录 → 导出 Excel</li>
+        </ul>
+      </div>
+      <div class="ai-card">
+        <h3><span data-i18n="ai.onTitle">配了 AI</span><span class="badge on" data-i18n="ai.onBadge">多三件事</span></h3>
+        <p data-i18n="ai.onDesc">AI 只负责读材料和写文案，改不改正文都由你点。</p>
+        <ul>
+          <li data-i18n="ai.on1">截图 / PDF / Word / 聊天记录 → 自动认出公司、邮箱、岗位</li>
+          <li data-i18n="ai.on2">读一遍附件里的简历 → 把姓名、学校、专业、年级、电话、邮箱填进正文</li>
+          <li data-i18n="ai.on3">对话改正文：「改短一点」「突出量化经历」，满意了点「使用此正文」</li>
+        </ul>
+      </div>
+    </div>
+    <p class="ai-note" data-i18n-html="ai.note">
+      三个提示词不是藏在代码里的字符串，而是仓库里可以直接改的 Markdown：<code>recipient_soul.md</code>（提收件人）、
+      <code>resume_soul.md</code>（读简历）、<code>body_soul.md</code>（写正文），应用里点开就能看到原文。
+      Key 只写在本机 <code>~/.resumemailer/config.json</code>（权限 600）。
+    </p>
+  </div>
+</section>
+
+<!-- ── 五步 ── -->
 <section class="how-it-works" id="how">
   <div class="how-container">
     <div class="section-header">
-      <h2 data-i18n="how.title">五步投递</h2>
-      <p data-i18n="how.sub">从配置邮箱到发送完成，5 步搞定。</p>
+      <h2 data-i18n="how.title">五步走到发信</h2>
+      <p data-i18n="how.sub">第一次大约十分钟，之后每次只用改表格和正文。</p>
     </div>
     <div class="steps">
       <div class="step-card">
         <div class="step-num">1</div>
         <h3 data-i18n="s1.t">配置邮箱</h3>
-        <p data-i18n="s1.d">选择服务商或手动填写 SMTP/IMAP，测试连接确保可用。</p>
+        <p data-i18n="s1.d">QQ / 163 / Gmail / Outlook 选一个填授权码，测试连接通过即可。</p>
       </div>
       <div class="step-card">
         <div class="step-num">2</div>
         <h3 data-i18n="s2.t">导入收件人</h3>
-        <p data-i18n="s2.d">上传 Excel 模板或使用 AI 自动提取收件人信息。</p>
+        <p data-i18n="s2.d">下载模板填表，或把截图和材料丢给 AI 提取，结果可编辑。</p>
       </div>
       <div class="step-card">
         <div class="step-num">3</div>
-        <h3 data-i18n="s3.t">编辑正文</h3>
-        <p data-i18n="s3.d">撰写邮件模板，使用变量自动替换公司名等信息。</p>
+        <h3 data-i18n="s3.t">传简历、写正文</h3>
+        <p data-i18n="s3.d">附件勾一次；正文留花括号，主题也一起写模板。</p>
       </div>
       <div class="step-card">
         <div class="step-num">4</div>
-        <h3 data-i18n="s4.t">上传附件</h3>
-        <p data-i18n="s4.d">拖拽上传简历和求职信，自动附加到全部邮件。</p>
+        <h3 data-i18n="s4.t">预览预检</h3>
+        <p data-i18n="s4.d">逐封看渲染结果，空变量、缺附件、重复投递都会被标出来。</p>
       </div>
       <div class="step-card">
         <div class="step-num">5</div>
-        <h3 data-i18n="s5.t">预览发送</h3>
-        <p data-i18n="s5.d">逐封预览确认，存草稿或直接发送。全程可控。</p>
+        <h3 data-i18n="s5.t">先发一封再发全部</h3>
+        <p data-i18n="s5.d">先发自己、再发第一封，确认后发剩下的，进度随时可停。</p>
       </div>
     </div>
   </div>
@@ -450,7 +720,7 @@ footer a:hover{text-decoration:underline}
 <section class="providers">
   <div class="section-header">
     <h2 data-i18n="providers.title">支持的主流 AI 模型</h2>
-    <p data-i18n="providers.sub">多个 AI 提供商可选，按需切换。</p>
+    <p data-i18n="providers.sub">要用 AI 时再选，不用装额外的东西。</p>
   </div>
   <div class="providers-grid">
     <div class="provider-chip"><span class="logo"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect width="18" height="18" rx="4" fill="#1A4B8C"/><text x="9" y="13" text-anchor="middle" font-size="10" font-weight="700" fill="white" font-family="sans-serif">DS</text></svg></span> DeepSeek</div>
@@ -460,7 +730,174 @@ footer a:hover{text-decoration:underline}
     <div class="provider-chip"><span class="logo"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect width="18" height="18" rx="4" fill="#E86C00"/><text x="9" y="13" text-anchor="middle" font-size="10" font-weight="700" fill="white" font-family="sans-serif">CL</text></svg></span> Claude</div>
     <div class="provider-chip"><span class="logo"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect width="18" height="18" rx="4" fill="#4a4a5a"/><text x="9" y="13" text-anchor="middle" font-size="10" font-weight="700" fill="white" font-family="sans-serif">CU</text></svg></span> <span data-i18n="providers.custom">自定义 API</span></div>
   </div>
-  <p style="margin-top:20px;font-size:13px;color:var(--text-light);" data-i18n="providers.note">支持自定义 API Base URL 和模型名，兼容任何 OpenAI 格式的 AI 服务</p>
+  <p class="note" data-i18n="providers.note">支持自定义 API Base URL 和模型名，兼容任何 OpenAI 格式的 AI 服务</p>
+</section>
+
+<!-- ── 适合谁 ── -->
+<section class="who">
+  <div class="wrap">
+    <div class="section-header">
+      <h2 data-i18n="who.title">它适合谁，不适合谁</h2>
+      <p data-i18n="who.sub">写清楚边界，省得你装完才发现不对味。</p>
+    </div>
+    <div class="who-grid">
+      <div class="who-card yes">
+        <h3 data-i18n="who.yesTitle">适合</h3>
+        <ul>
+          <li data-i18n="who.yes1">校招、实习海投：几十到几百家，每封都要换公司名和岗位</li>
+          <li data-i18n="who.yes2">手里有 Excel 名单，或者只有一堆招聘群截图</li>
+          <li data-i18n="who.yes3">想先存草稿、在网页邮箱里逐封检查一遍再发</li>
+          <li data-i18n="who.yes4">投完想知道谁退信了、谁回复了，还要留一份记录</li>
+          <li data-i18n="who.yes5">不想把邮箱授权码交给任何第三方网站</li>
+        </ul>
+      </div>
+      <div class="who-card no">
+        <h3 data-i18n="who.noTitle">不适合</h3>
+        <ul>
+          <li data-i18n="who.no1">它不是邮件营销工具：没有订阅名单，没有打开率追踪</li>
+          <li data-i18n="who.no2">发出去的邮件撤不回来，所以才有「先发给自己」和「存草稿」</li>
+          <li data-i18n="who.no3">QQ 个人邮箱大约 50 封/天，这是服务商的限制，程序改不了</li>
+          <li data-i18n="who.no4">它不替你写简历，也不替你面试</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── 常见失败 ── -->
+<section class="trouble">
+  <div class="wrap">
+    <div class="section-header">
+      <h2 data-i18n="trouble.title">常见失败与处理</h2>
+      <p data-i18n="trouble.sub">这些坑都写进了文档，出错时先看这张表。</p>
+    </div>
+    <div class="tbl-scroll">
+      <table class="trouble-table">
+        <thead>
+          <tr>
+            <th data-i18n="tb.h1">现象</th>
+            <th data-i18n="tb.h2">原因</th>
+            <th data-i18n="tb.h3">处理</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>535 Authentication failed</td>
+            <td data-i18n="tb.r1c">用了登录密码，或没开 SMTP 服务</td>
+            <td data-i18n="tb.r1d">生成授权码，确认设置里 SMTP 已开启</td>
+          </tr>
+          <tr>
+            <td>Connection refused / 超时</td>
+            <td data-i18n="tb.r2c">公司网络或代理挡了 465 端口</td>
+            <td data-i18n="tb.r2d">换网络，或改用 587 + STARTTLS</td>
+          </tr>
+          <tr>
+            <td data-i18n="tb.r3a">存草稿全失败</td>
+            <td data-i18n="tb.r3c">邮箱没开 IMAP，或草稿箱名特殊</td>
+            <td data-i18n="tb.r3d">程序会自动探测 Drafts / 草稿箱 / [Gmail]/Drafts；仍失败就改用直接发送</td>
+          </tr>
+          <tr>
+            <td data-i18n="tb.r4a">后半段全失败</td>
+            <td data-i18n="tb.r4c">触发了每日发信上限</td>
+            <td data-i18n="tb.r4d">设「每日上限」，第二天继续；QQ 个人邮箱约 50 封/天</td>
+          </tr>
+          <tr>
+            <td data-i18n="tb.r5a">进了垃圾箱</td>
+            <td data-i18n="tb.r5c">新邮箱、短时间大量同文邮件</td>
+            <td data-i18n="tb.r5d">降速到 10 封/分，正文带姓名和岗位，别用群发式开头</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ── 下载 ── -->
+<section class="download" id="download">
+  <div class="wrap">
+    <div class="section-header">
+      <h2 data-i18n="dl.title">下载安装，不用装 Python</h2>
+      <p data-i18n="dl.sub">到 Releases 下载对应安装包，解压就能用；数据存在本机 ~/.resumemailer。</p>
+    </div>
+    <div class="dl-grid">
+      <a class="dl-card" href="https://github.com/777cola/ResumeMailer/releases" target="_blank" rel="noopener">
+        <h3 data-i18n="dl.macT">macOS（Apple 芯片 M1–M4）</h3>
+        <div class="meta" data-i18n="dl.macMeta">解压 → 把 ResumeMailer.app 拖进「应用程序」→ 双击</div>
+        <div class="file">ResumeMailer-macos-arm64.zip</div>
+        <p data-i18n="dl.macNote">没做代码签名，第一次打开会被拦：右键点 App → 打开 → 再点「打开」；或终端执行 xattr -dr com.apple.quarantine。</p>
+        <span class="dl-go" data-i18n="dl.go">去 Releases 下载 →</span>
+      </a>
+      <a class="dl-card" href="https://github.com/777cola/ResumeMailer/releases" target="_blank" rel="noopener">
+        <h3 data-i18n="dl.winT">Windows 10 / 11</h3>
+        <div class="meta" data-i18n="dl.winMeta">解压 → 双击 ResumeMailer\ResumeMailer.exe</div>
+        <div class="file">ResumeMailer-windows-x64.zip</div>
+        <p data-i18n="dl.winNote">SmartScreen 提示时点「更多信息」→「仍要运行」。</p>
+        <span class="dl-go" data-i18n="dl.go">去 Releases 下载 →</span>
+      </a>
+    </div>
+    <div class="code-block">
+      <span class="p">$</span> git clone https://github.com/777cola/ResumeMailer.git<br>
+      <span class="p">$</span> cd ResumeMailer<br>
+      <span class="p">$</span> pip install -r requirements.txt<br>
+      <span class="p">$</span> python main.py<br>
+      <span class="c" data-i18n="dl.comment"># → 浏览器打开 http://localhost:8765（需要 Python 3.10+）</span>
+    </div>
+    <p class="dl-note" data-i18n-html="dl.note">
+      不想敲命令也可以：macOS 双击 <code>启动.command</code>、Windows 双击 <code>启动.bat</code>，首次会自动建虚拟环境装依赖。
+      要部署到公网（Docker / Render / Fly.io），<b>务必设置 RESUMEMAILER_TOKEN</b>，否则任何人打开网址都能用你的实例发信。
+    </p>
+  </div>
+</section>
+
+<!-- ── 隐私 ── -->
+<section class="privacy">
+  <div class="wrap">
+    <div class="section-header">
+      <h2 data-i18n="privacy.title">你的数据在哪</h2>
+      <p data-i18n="privacy.sub">投递工具最敏感的是授权码和名单，这两样都不出本机。</p>
+    </div>
+    <ul class="privacy-list">
+      <li data-i18n-html="privacy.1">邮箱授权码、API Key 只写在本机 <b>~/.resumemailer/config.json</b>，文件权限 600</li>
+      <li data-i18n-html="privacy.2">名单、正文、附件、日志都存本地，<b>不上传任何服务器</b></li>
+      <li data-i18n-html="privacy.3">只有你主动点 AI 功能时，材料才会发给对应 AI 厂商</li>
+      <li data-i18n-html="privacy.4">代码 <b>MIT 开源</b>，全部可自行审计；自托管也不依赖作者</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ── FAQ ── -->
+<section class="faq" id="faq">
+  <div class="wrap">
+    <div class="section-header">
+      <h2 data-i18n="faq.title">常见问题</h2>
+    </div>
+    <div class="faq-list">
+      <details class="faq-item">
+        <summary data-i18n="faq.q1">会泄露我的邮箱授权码吗？</summary>
+        <p data-i18n="faq.a1">不会。配置写在 ~/.resumemailer/config.json（权限 600），只在本地进程里使用。只有你自己配了 AI Key 并点击 AI 功能时，材料才会发给对应的 AI 厂商。</p>
+      </details>
+      <details class="faq-item">
+        <summary data-i18n="faq.q2">一次能发多少封？</summary>
+        <p data-i18n="faq.a2">取决于邮箱服务商，不是程序：QQ 个人邮箱约 50 封/天，163 约 100 封，Gmail 约 500 封。表格超过 2000 行会被截断保护，单封附件上限 25MB。</p>
+      </details>
+      <details class="faq-item">
+        <summary data-i18n="faq.q3">要不要会 Python？</summary>
+        <p data-i18n="faq.a3">不要。下载 Release 里的安装包，解压双击就能用，数据存在 ~/.resumemailer，关掉窗口不会丢。</p>
+      </details>
+      <details class="faq-item">
+        <summary data-i18n="faq.q4">邮件发出去能撤回吗？</summary>
+        <p data-i18n="faq.a4">不能。所以它给了两条路：「先发给自己」检查排版和附件名，「全部存草稿」去网页邮箱逐封检查后再发。</p>
+      </details>
+      <details class="faq-item">
+        <summary data-i18n="faq.q5">能带 HTML 排版或图片签名吗？</summary>
+        <p data-i18n="faq.a5">正文会自动生成 HTML 版（保留换行），比纯文本更不容易判定为垃圾邮件；粘贴完整 HTML 也会原样发送。</p>
+      </details>
+      <details class="faq-item">
+        <summary data-i18n="faq.q6">会被判成垃圾邮件吗？</summary>
+        <p data-i18n="faq.a6">降低概率的做法它都做了：按分钟限速并带随机抖动、正文按每封替换、预检阻止空变量和重复投递、可直接存草稿。但新邮箱短时间大量同文邮件仍可能进垃圾箱，建议降到 10 封/分。</p>
+      </details>
+    </div>
+  </div>
 </section>
 
 <!-- ── Open Source / Get Started ── -->
@@ -468,14 +905,7 @@ footer a:hover{text-decoration:underline}
   <div class="oss-content">
     <div class="section-header">
       <h2 data-i18n="oss.title">开始使用</h2>
-      <p data-i18n="oss.sub">开源免费，一行命令启动本地服务。</p>
-    </div>
-    <div style="background:#1a1a2e;color:#e0e0e0;border-radius:10px;padding:20px 24px;text-align:left;font-family:'JetBrains Mono',monospace;font-size:14px;line-height:1.8;overflow-x:auto;margin-bottom:24px;">
-      <span style="color:#6b9fff">$</span> git clone https://github.com/777cola/ResumeMailer.git<br>
-      <span style="color:#6b9fff">$</span> cd ResumeMailer<br>
-      <span style="color:#6b9fff">$</span> pip install -r requirements.txt<br>
-      <span style="color:#6b9fff">$</span> python main.py<br>
-      <span style="color:#888" data-i18n="oss.comment"># → 浏览器打开 http://localhost:8765</span>
+      <p data-i18n="oss.sub">开源免费，MIT 协议，一行命令或一个安装包。</p>
     </div>
     <div class="oss-card">
       <div class="oss-card-left">
@@ -487,9 +917,8 @@ footer a:hover{text-decoration:underline}
           <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
           <span data-i18n="oss.btn1">GitHub 仓库</span>
         </a>
-        <a href="https://github.com/777cola/ResumeMailer" target="_blank" rel="noopener" class="btn-accent">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-          <span data-i18n="oss.btn2">快速使用</span>
+        <a href="https://github.com/777cola/ResumeMailer/releases" target="_blank" rel="noopener" class="btn-accent">
+          <span data-i18n="oss.btn2">下载安装包</span>
         </a>
       </div>
     </div>
@@ -508,8 +937,615 @@ footer a:hover{text-decoration:underline}
 
 
 <script>
+var I18N = {
+ "zh": {
+  "title": "ResumeMailer · 简历投递助手 — 批量发送求职邮件",
+  "metaDesc": "批量发送求职邮件的本地工具：Excel 或 AI 导入收件人、变量替换主题与正文、SMTP/IMAP 双模式发送、退信与回复追踪，数据全部留在本机。",
+  "nav.why": "为什么",
+  "nav.features": "功能",
+  "nav.shots": "界面",
+  "nav.download": "下载",
+  "nav.faq": "常见问题",
+  "nav.cta": "立即使用 →",
+  "hero.badge": "开源 · 免费 · 只在本机运行",
+  "hero.title": "批量投递简历，<br><span>一封都不落下<\/span>",
+  "hero.desc": "给它一份收件人名单、一份简历、一段正文：逐封换掉公司名和岗位、附上简历、按 20 封/分钟发出，哪封成功、哪封退信都记下来。<br>开源免费，邮箱授权码只存在你自己的电脑上。",
+  "hero.cta1": "下载安装包",
+  "hero.cta2": "它能做什么",
+  "hero.star": "Star on GitHub",
+  "svg.preview": "投递预览",
+  "svg.count": "共 12 封",
+  "svg.co1": "华泰资产",
+  "svg.co2": "中信证券",
+  "svg.co3": "国盛证券",
+  "svg.co4": "中金公司",
+  "svg.ready": "就绪",
+  "svg.pending": "待定",
+  "svg.progress": "发送进度 70%",
+  "svg.attach": "附件: 2 个文件",
+  "svg.rate": "20 封/分钟",
+  "svg.send": "发送全部",
+  "stats.n1": "20 封/分钟",
+  "stats.l1": "默认发送速度，可调",
+  "stats.n2": "25 MB",
+  "stats.l2": "单封邮件附件上限",
+  "stats.n3": "30 天",
+  "stats.l3": "投递记录，可导出 Excel",
+  "compare.eyebrow": "它解决什么问题",
+  "compare.title": "同样的 80 家，两种做法",
+  "compare.sub": "不是把群发做得更快，是把「每封都像单独写的」这件事变成可重复的流程。",
+  "compare.badTitle": "手动投 80 家",
+  "compare.badSub": "一晚上，还得靠记性",
+  "compare.bad1": "简历下载 80 次，附件上传 80 遍",
+  "compare.bad2": "复制粘贴 80 遍模板，忘改公司名 3 次",
+  "compare.bad3": "Excel 对着网页邮箱，一封封点发送",
+  "compare.bad4": "被限流了才知道，后半段全部失败",
+  "compare.bad5": "谁回信了、谁退信了，全靠自己记",
+  "compare.goodTitle": "用它投 80 家",
+  "compare.goodSub": "填一张表，剩下交给程序",
+  "compare.good1": "表格填完，简历勾一次，每封都带上",
+  "compare.good2": "{公司名}、{岗位} 自动换，邮件主题也换",
+  "compare.good3": "先发自己一封，再发第一封，确认无误再发剩下的",
+  "compare.good4": "按分钟限速加每日上限，到顶自动停并说明原因",
+  "compare.good5": "退信、回复、投递时间都进记录表，一键导出 Excel",
+  "what.title": "它具体能做什么",
+  "what.sub": "下面每一条都是这个版本已经实现的功能，不是路线图。",
+  "gA.t": "收件人：三个入口，怎么方便怎么来",
+  "gA.lead": "名单怎么来都行，最后都变成一张可编辑的表。",
+  "gA.1": "<b>下载 Excel 模板<\/b>填好传回来——全程不经过 AI，也不用填任何 Key",
+  "gA.2": "<b>直接从 Excel 复制粘贴<\/b>，列名写「公司/单位/企业」「邮箱/邮件/email」都认",
+  "gA.3": "<b>AI 入口<\/b>：招聘群截图、岗位 PDF、HR 发来的 Word、学校汇总表，最多 6 个文件一起丢进去，自动认公司 / 邮箱 / 岗位",
+  "gA.4": "一格写多个邮箱（逗号、分号、顿号）会拆成<b>独立邮件<\/b>，两位 HR 互相看不到地址",
+  "gA.5": "分批导入按邮箱<b>自动合并<\/b>：重复的跳过，之前导进来的行不动",
+  "gA.6": "表格里<b>多加一列就多一个变量<\/b>，正文可以写 {岗位}、{HR}",
+  "gB.t": "每封信都像单独写的",
+  "gB.lead": "这是它和「群发工具」最大的区别。",
+  "gB.1": "<b>主题也做替换<\/b>：实习申请-{姓名}-{学校}-{岗位} 按行渲染，不只替换正文",
+  "gB.2": "个人信息填一次，正文里 <b>9 处占位符<\/b>一键换掉，还会告诉你还剩几个花括号",
+  "gB.3": "两种模式随时切：<b>所有邮件同一封<\/b>（一个花括号都不换）／<b>每封不一样<\/b>（按行替换）",
+  "gB.4": "配了 AI 可以<b>读简历自动填<\/b>姓名、学校、专业、年级、电话、邮箱",
+  "gB.5": "配了 AI 还能<b>对话改正文<\/b>：「改短一点」「突出量化经历」，点「使用此正文」才生效",
+  "gB.6": "正文自动生成 HTML 版（保留换行），比纯文本不容易被判定为垃圾邮件",
+  "gC.t": "发得稳，也拦得住手滑",
+  "gC.lead": "投简历最贵的错误，是发出去以后才发现。",
+  "gC.1": "<b>SMTP 直发<\/b>，或 <b>IMAP 存草稿<\/b>——去网页邮箱逐封看过再点发送",
+  "gC.2": "发送前<b>预检<\/b>：空变量、没勾附件、重复投递、超每日上限，都会标出来",
+  "gC.3": "中文附件名（陈知远-简历.pdf）在 Outlook / Foxmail 里<b>不乱码<\/b>，超过 25MB 提前拦下",
+  "gC.4": "网络抖动<b>自动重试<\/b>；修好后勾「跳过已投递」，只补发失败的那几封",
+  "gC.5": "批内去重 + 对照 30 天历史，提醒「这家你投过了」，可选择跳过",
+  "gC.6": "<b>实时进度，随时中止<\/b>；50 封也不卡页面，重启也不丢进度",
+  "gD.t": "发完之后：谁退了、谁回了",
+  "gD.lead": "投递不是点完发送就结束。",
+  "gD.1": "<b>检查退信<\/b>：扫收件箱里的 Mailer-Daemon，把死地址标出来，下次发送自动跳过",
+  "gD.2": "<b>识别回复<\/b>：按发件地址和 In-Reply-To 匹配，HR 换邮箱回信也能认出来",
+  "gD.3": "最近 <b>30 天投递记录<\/b>：投了谁、回没回、退没退，一眼看完",
+  "gD.4": "记录<b>一键导出 Excel<\/b>，写求职总结或复盘用得上",
+  "gD.5": "<b>系统操作记录<\/b>：重置、清空日志连同备份路径都留痕，不会被重置清掉",
+  "gD.6": "页面右上角<b>恢复出厂<\/b>：清空邮箱、Key、名单、附件与记录，原数据先备份到 backup-日期时间",
+  "shots.title": "界面长什么样",
+  "shots.sub": "下面是本地运行的实机截图，没有一张是设计稿。",
+  "shots.c1": "收件人：表格里改完自动保存；邮箱写错最致命，发送前会提示再核对一遍。",
+  "shots.c2": "正文：一个模板加变量，切到「每封不一样」就按每个收件人渲染。",
+  "shots.c3": "预览与发送：先看每封渲染后的真实样子，再决定发 1 封还是全发。",
+  "vars.title": "一个模板，80 个版本",
+  "vars.sub": "表格里每一行就是一份数据，正文和主题里的花括号按行替换。",
+  "vars.th0": "#",
+  "vars.th1": "公司名称",
+  "vars.th2": "收件人邮箱",
+  "vars.th3": "岗位",
+  "vars.th4": "HR",
+  "vars.rendered": "主题模板：实习申请-{姓名}-{学校}-{岗位}",
+  "vars.r1": "第 1 行渲染成 → <b>实习申请-陈知远-华东理工大学-量化研究实习生<\/b>",
+  "vars.r2": "正文 → 「尊敬的<b>周女士<\/b>：您好！我是华东理工大学金融学的<b>陈知远<\/b>，看到贵司在招<b>量化研究实习生<\/b>……」",
+  "vars.r3": "第 2 行渲染成 → <b>实习申请-陈知远-华东理工大学-研究助理实习生<\/b>，称呼换成<b>李先生<\/b>",
+  "vars.note": "表格里多出来的列都会变成变量；「所有邮件同一封」模式下花括号原样发送，发送前的预检会把它们标出来。",
+  "ai.title": "AI 是可选的，不是前提",
+  "ai.sub": "不填任何 Key，整个流程也能走完。配了 AI，只是少做三件手工活。",
+  "ai.offTitle": "不配 AI",
+  "ai.offBadge": "默认",
+  "ai.offDesc": "发信、变量替换、退信识别全部是本地规则，不经过任何模型。",
+  "ai.off1": "配发件邮箱 → 下载模板填收件人 → 传简历 → 写一次正文",
+  "ai.off2": "预检 → 先发给自己 → 先发第一封 → 发剩下 / 全部存草稿",
+  "ai.off3": "检查退信与回复 → 投递记录 → 导出 Excel",
+  "ai.onTitle": "配了 AI",
+  "ai.onBadge": "多三件事",
+  "ai.onDesc": "AI 只负责读材料和写文案，改不改正文都由你点。",
+  "ai.on1": "截图 / PDF / Word / 聊天记录 → 自动认出公司、邮箱、岗位",
+  "ai.on2": "读一遍附件里的简历 → 把姓名、学校、专业、年级、电话、邮箱填进正文",
+  "ai.on3": "对话改正文：「改短一点」「突出量化经历」，满意了点「使用此正文」",
+  "ai.note": "三个提示词不是藏在代码里的字符串，而是仓库里可以直接改的 Markdown：<code>recipient_soul.md<\/code>（提收件人）、<code>resume_soul.md<\/code>（读简历）、<code>body_soul.md<\/code>（写正文），应用里点开就能看到原文。Key 只写在本机 <code>~/.resumemailer/config.json<\/code>（权限 600）。",
+  "how.title": "五步走到发信",
+  "how.sub": "第一次大约十分钟，之后每次只用改表格和正文。",
+  "s1.t": "配置邮箱",
+  "s1.d": "QQ / 163 / Gmail / Outlook 选一个填授权码，测试连接通过即可。",
+  "s2.t": "导入收件人",
+  "s2.d": "下载模板填表，或把截图和材料丢给 AI 提取，结果可编辑。",
+  "s3.t": "传简历、写正文",
+  "s3.d": "附件勾一次；正文留花括号，主题也一起写模板。",
+  "s4.t": "预览预检",
+  "s4.d": "逐封看渲染结果，空变量、缺附件、重复投递都会被标出来。",
+  "s5.t": "先发一封再发全部",
+  "s5.d": "先发自己、再发第一封，确认后发剩下的，进度随时可停。",
+  "providers.title": "支持的主流 AI 模型",
+  "providers.sub": "要用 AI 时再选，不用装额外的东西。",
+  "providers.glm": "GLM (智谱)",
+  "providers.custom": "自定义 API",
+  "providers.note": "支持自定义 API Base URL 和模型名，兼容任何 OpenAI 格式的 AI 服务",
+  "who.title": "它适合谁，不适合谁",
+  "who.sub": "写清楚边界，省得你装完才发现不对味。",
+  "who.yesTitle": "适合",
+  "who.yes1": "校招、实习海投：几十到几百家，每封都要换公司名和岗位",
+  "who.yes2": "手里有 Excel 名单，或者只有一堆招聘群截图",
+  "who.yes3": "想先存草稿、在网页邮箱里逐封检查一遍再发",
+  "who.yes4": "投完想知道谁退信了、谁回复了，还要留一份记录",
+  "who.yes5": "不想把邮箱授权码交给任何第三方网站",
+  "who.noTitle": "不适合",
+  "who.no1": "它不是邮件营销工具：没有订阅名单，没有打开率追踪",
+  "who.no2": "发出去的邮件撤不回来，所以才有「先发给自己」和「存草稿」",
+  "who.no3": "QQ 个人邮箱大约 50 封/天，这是服务商的限制，程序改不了",
+  "who.no4": "它不替你写简历，也不替你面试",
+  "trouble.title": "常见失败与处理",
+  "trouble.sub": "这些坑都写进了文档，出错时先看这张表。",
+  "tb.h1": "现象",
+  "tb.h2": "原因",
+  "tb.h3": "处理",
+  "tb.r1c": "用了登录密码，或没开 SMTP 服务",
+  "tb.r1d": "生成授权码，确认设置里 SMTP 已开启",
+  "tb.r2c": "公司网络或代理挡了 465 端口",
+  "tb.r2d": "换网络，或改用 587 + STARTTLS",
+  "tb.r3a": "存草稿全失败",
+  "tb.r3c": "邮箱没开 IMAP，或草稿箱名特殊",
+  "tb.r3d": "程序会自动探测 Drafts / 草稿箱 / [Gmail]/Drafts；仍失败就改用直接发送",
+  "tb.r4a": "后半段全失败",
+  "tb.r4c": "触发了每日发信上限",
+  "tb.r4d": "设「每日上限」，第二天继续；QQ 个人邮箱约 50 封/天",
+  "tb.r5a": "进了垃圾箱",
+  "tb.r5c": "新邮箱、短时间大量同文邮件",
+  "tb.r5d": "降速到 10 封/分，正文带姓名和岗位，别用群发式开头",
+  "dl.title": "下载安装，不用装 Python",
+  "dl.sub": "到 Releases 下载对应安装包，解压就能用；数据存在本机 ~/.resumemailer。",
+  "dl.macT": "macOS（Apple 芯片 M1–M4）",
+  "dl.macMeta": "解压 → 把 ResumeMailer.app 拖进「应用程序」→ 双击",
+  "dl.macNote": "没做代码签名，第一次打开会被拦：右键点 App → 打开 → 再点「打开」；或终端执行 xattr -dr com.apple.quarantine。",
+  "dl.winT": "Windows 10 / 11",
+  "dl.winMeta": "解压 → 双击 ResumeMailer\\ResumeMailer.exe",
+  "dl.winNote": "SmartScreen 提示时点「更多信息」→「仍要运行」。",
+  "dl.go": "去 Releases 下载 →",
+  "dl.comment": "# → 浏览器打开 http://localhost:8765（需要 Python 3.10+）",
+  "dl.note": "不想敲命令也可以：macOS 双击 <code>启动.command<\/code>、Windows 双击 <code>启动.bat<\/code>，首次会自动建虚拟环境装依赖。要部署到公网（Docker / Render / Fly.io），<b>务必设置 RESUMEMAILER_TOKEN<\/b>，否则任何人打开网址都能用你的实例发信。",
+  "privacy.title": "你的数据在哪",
+  "privacy.sub": "投递工具最敏感的是授权码和名单，这两样都不出本机。",
+  "privacy.1": "邮箱授权码、API Key 只写在本机 <b>~/.resumemailer/config.json<\/b>，文件权限 600",
+  "privacy.2": "名单、正文、附件、日志都存本地，<b>不上传任何服务器<\/b>",
+  "privacy.3": "只有你主动点 AI 功能时，材料才会发给对应 AI 厂商",
+  "privacy.4": "代码 <b>MIT 开源<\/b>，全部可自行审计；自托管也不依赖作者",
+  "faq.title": "常见问题",
+  "faq.q1": "会泄露我的邮箱授权码吗？",
+  "faq.a1": "不会。配置写在 ~/.resumemailer/config.json（权限 600），只在本地进程里使用。只有你自己配了 AI Key 并点击 AI 功能时，材料才会发给对应的 AI 厂商。",
+  "faq.q2": "一次能发多少封？",
+  "faq.a2": "取决于邮箱服务商，不是程序：QQ 个人邮箱约 50 封/天，163 约 100 封，Gmail 约 500 封。表格超过 2000 行会被截断保护，单封附件上限 25MB。",
+  "faq.q3": "要不要会 Python？",
+  "faq.a3": "不要。下载 Release 里的安装包，解压双击就能用，数据存在 ~/.resumemailer，关掉窗口不会丢。",
+  "faq.q4": "邮件发出去能撤回吗？",
+  "faq.a4": "不能。所以它给了两条路：「先发给自己」检查排版和附件名，「全部存草稿」去网页邮箱逐封检查后再发。",
+  "faq.q5": "能带 HTML 排版或图片签名吗？",
+  "faq.a5": "正文会自动生成 HTML 版（保留换行），比纯文本更不容易判定为垃圾邮件；粘贴完整 HTML 也会原样发送。",
+  "faq.q6": "会被判成垃圾邮件吗？",
+  "faq.a6": "降低概率的做法它都做了：按分钟限速并带随机抖动、正文按每封替换、预检阻止空变量和重复投递、可直接存草稿。但新邮箱短时间大量同文邮件仍可能进垃圾箱，建议降到 10 封/分。",
+  "oss.title": "开始使用",
+  "oss.sub": "开源免费，MIT 协议，一行命令或一个安装包。",
+  "oss.cardTitle": "完全开源 · MIT 协议",
+  "oss.cardDesc": "ResumeMailer 由 <a href=\"https://github.com/777cola\" style=\"color:var(--primary);font-weight:500;\">AutumnPants<\/a> 开发维护。欢迎贡献代码、提 Issue、Star 支持！",
+  "oss.btn1": "GitHub 仓库",
+  "oss.btn2": "下载安装包",
+  "footer.text": "<a href=\"https://github.com/777cola/ResumeMailer\">ResumeMailer<\/a> · 由 <a href=\"https://github.com/777cola\">@777cola<\/a> 构建 · MIT License · <a href=\"https://qijunhao.xyz\">qijunhao.xyz<\/a>"
+ },
+ "hant": {
+  "title": "ResumeMailer · 履歷投遞助手 — 批次寄送求職郵件",
+  "metaDesc": "批次寄送求職郵件的本機工具：Excel 或 AI 匯入收件人、變數替換主旨與內文、SMTP/IMAP 雙模式寄送、退信與回覆追蹤，資料全部留在本機。",
+  "nav.why": "為什麼",
+  "nav.features": "功能",
+  "nav.shots": "介面",
+  "nav.download": "下載",
+  "nav.faq": "常見問題",
+  "nav.cta": "立即使用 →",
+  "hero.badge": "開源 · 免費 · 只在本機執行",
+  "hero.title": "批次投遞履歷，<br><span>一封都不遺漏<\/span>",
+  "hero.desc": "給它一份收件人名單、一份履歷、一段內文：逐封換掉公司名稱與職缺、附上履歷、以每分鐘 20 封寄出，哪封成功、哪封退信都記錄下來。<br>開源免費，信箱授權碼只存在你自己的電腦上。",
+  "hero.cta1": "下載安裝包",
+  "hero.cta2": "它能做什麼",
+  "hero.star": "Star on GitHub",
+  "svg.preview": "投遞預覽",
+  "svg.count": "共 12 封",
+  "svg.co1": "華泰資產",
+  "svg.co2": "中信證券",
+  "svg.co3": "國盛證券",
+  "svg.co4": "中金公司",
+  "svg.ready": "就緒",
+  "svg.pending": "待定",
+  "svg.progress": "寄送進度 70%",
+  "svg.attach": "附件：2 個檔案",
+  "svg.rate": "每分鐘 20 封",
+  "svg.send": "全部寄出",
+  "stats.n1": "每分鐘 20 封",
+  "stats.l1": "預設寄送速度，可調整",
+  "stats.n2": "25 MB",
+  "stats.l2": "單封郵件附件上限",
+  "stats.n3": "30 天",
+  "stats.l3": "投遞紀錄，可匯出 Excel",
+  "compare.eyebrow": "它解決什麼問題",
+  "compare.title": "同樣 80 家，兩種做法",
+  "compare.sub": "不是把群發做得更快，而是把「每封都像單獨寫的」變成可重複的流程。",
+  "compare.badTitle": "手動投 80 家",
+  "compare.badSub": "一整個晚上，還得靠記性",
+  "compare.bad1": "履歷下載 80 次，附件上傳 80 遍",
+  "compare.bad2": "複製貼上 80 遍範本，忘記改公司名稱 3 次",
+  "compare.bad3": "開著 Excel 對照網頁信箱，一封封按下寄出",
+  "compare.bad4": "被限流了才知道，後半段全部失敗",
+  "compare.bad5": "誰回信了、誰退信了，全靠自己記",
+  "compare.goodTitle": "用它投 80 家",
+  "compare.goodSub": "填一張表，其餘交給程式",
+  "compare.good1": "表格填完，履歷勾一次，每封都帶上",
+  "compare.good2": "{公司名}、{崗位} 自動替換，郵件主旨也一起換",
+  "compare.good3": "先寄一封給自己，再寄第一封，確認無誤再寄剩下的",
+  "compare.good4": "依分鐘限速加上每日上限，到頂自動停止並說明原因",
+  "compare.good5": "退信、回覆、投遞時間都進紀錄表，一鍵匯出 Excel",
+  "what.title": "它具體能做什麼",
+  "what.sub": "下面每一條都是這個版本已經實作的功能，不是路線圖。",
+  "gA.t": "收件人：三個入口，怎麼方便怎麼來",
+  "gA.lead": "名單怎麼來都行，最後都會變成一張可編輯的表。",
+  "gA.1": "<b>下載 Excel 範本<\/b>填好傳回來——全程不經過 AI，也不用填任何 Key",
+  "gA.2": "<b>直接從 Excel 複製貼上<\/b>，欄位名寫「公司/單位/企業」「信箱/郵件/email」都認得",
+  "gA.3": "<b>AI 入口<\/b>：招募群組截圖、職缺 PDF、HR 寄來的 Word、學校彙整表，最多 6 個檔案一起丟進去，自動辨識公司／信箱／職缺",
+  "gA.4": "一格寫多個信箱（逗號、分號、頓號）會拆成<b>獨立郵件<\/b>，兩位 HR 互相看不到彼此地址",
+  "gA.5": "分批匯入依信箱<b>自動合併<\/b>：重複的跳過，先前匯入的列不會被覆蓋",
+  "gA.6": "表格裡<b>多一欄就多一個變數<\/b>，內文可以寫 {崗位}、{HR}",
+  "gB.t": "每封信都像單獨寫的",
+  "gB.lead": "這是它和「群發工具」最大的差別。",
+  "gB.1": "<b>主旨也做替換<\/b>：實習申請-{姓名}-{學校}-{崗位} 逐列渲染，不只換內文",
+  "gB.2": "個人資料填一次，內文裡 <b>9 處佔位符<\/b>一鍵換掉，還會告訴你還剩幾個大括號",
+  "gB.3": "兩種模式隨時切換：<b>所有郵件同一封<\/b>（一個大括號都不換）／<b>每封不一樣<\/b>（逐列替換）",
+  "gB.4": "設定了 AI 可以<b>讀履歷自動填<\/b>姓名、學校、科系、年級、電話、信箱",
+  "gB.5": "設定了 AI 還能<b>對話改內文<\/b>：「改短一點」「突出量化經歷」，按下「使用此內文」才生效",
+  "gB.6": "內文自動產生 HTML 版本（保留換行），比純文字不容易被判定為垃圾郵件",
+  "gC.t": "寄得穩，也攔得住手滑",
+  "gC.lead": "投履歷最貴的錯誤，是寄出去以後才發現。",
+  "gC.1": "<b>SMTP 直接寄送<\/b>，或 <b>IMAP 存草稿<\/b>——到網頁信箱逐封看過再按寄出",
+  "gC.2": "寄送前<b>預檢<\/b>：空變數、沒勾附件、重複投遞、超過每日上限，都會標示出來",
+  "gC.3": "中文附件名（陳知遠-履歷.pdf）在 Outlook／Foxmail 裡<b>不會亂碼<\/b>，超過 25MB 提前攔下",
+  "gC.4": "網路不穩<b>自動重試<\/b>；修好後勾「跳過已投遞」，只補寄失敗的那幾封",
+  "gC.5": "批次內去重＋比對 30 天歷史，提醒「這家你投過了」，可選擇跳過",
+  "gC.6": "<b>即時進度，隨時中止<\/b>；50 封也不卡頁面，重開也不丟進度",
+  "gD.t": "寄完之後：誰退了、誰回了",
+  "gD.lead": "投遞不是按下寄出就結束。",
+  "gD.1": "<b>檢查退信<\/b>：掃描收件匣裡的 Mailer-Daemon，把失效地址標出來，下次寄送自動跳過",
+  "gD.2": "<b>辨識回覆<\/b>：依寄件地址與 In-Reply-To 比對，HR 換信箱回信也認得出來",
+  "gD.3": "最近 <b>30 天投遞紀錄<\/b>：投了誰、回沒回、退沒退，一眼看完",
+  "gD.4": "紀錄<b>一鍵匯出 Excel<\/b>，寫求職總結或檢討都用得上",
+  "gD.5": "<b>系統操作紀錄<\/b>：重設、清空紀錄連同備份路徑都留痕，不會被重設清掉",
+  "gD.6": "頁面右上角<b>恢復原廠<\/b>：清空信箱、Key、名單、附件與紀錄，原始資料先備份到 backup-日期時間",
+  "shots.title": "介面長什麼樣",
+  "shots.sub": "下面是本機執行的實機截圖，沒有一張是設計稿。",
+  "shots.c1": "收件人：表格裡改完自動儲存；信箱寫錯最致命，寄送前會提示再核對一次。",
+  "shots.c2": "內文：一個範本加變數，切到「每封不一樣」就依每個收件人渲染。",
+  "shots.c3": "預覽與寄送：先看每封渲染後的真實樣貌，再決定寄 1 封還是全部寄出。",
+  "vars.title": "一個範本，80 個版本",
+  "vars.sub": "表格裡每一列就是一份資料，內文和主旨裡的大括號逐列替換。",
+  "vars.th0": "#",
+  "vars.th1": "公司名稱",
+  "vars.th2": "收件人信箱",
+  "vars.th3": "職缺",
+  "vars.th4": "HR",
+  "vars.rendered": "主旨範本：實習申請-{姓名}-{學校}-{崗位}",
+  "vars.r1": "第 1 列渲染成 → <b>實習申請-陳知遠-華東理工大學-量化研究實習生<\/b>",
+  "vars.r2": "內文 → 「尊敬的<b>周女士<\/b>：您好！我是華東理工大學金融學的<b>陳知遠<\/b>，看到貴司在招<b>量化研究實習生<\/b>……」",
+  "vars.r3": "第 2 列渲染成 → <b>實習申請-陳知遠-華東理工大學-研究助理實習生<\/b>，稱謂換成<b>李先生<\/b>",
+  "vars.note": "表格裡多出來的欄位都會變成變數；「所有郵件同一封」模式下大括號會原樣寄出，寄送前的預檢會把它們標出來。",
+  "ai.title": "AI 是選用的，不是前提",
+  "ai.sub": "不填任何 Key，整個流程也能走完。設定了 AI，只是少做三件手工活。",
+  "ai.offTitle": "不設定 AI",
+  "ai.offBadge": "預設",
+  "ai.offDesc": "寄信、變數替換、退信辨識全部是本機規則，不經過任何模型。",
+  "ai.off1": "設定寄件信箱 → 下載範本填收件人 → 傳履歷 → 寫一次內文",
+  "ai.off2": "預檢 → 先寄給自己 → 先寄第一封 → 寄剩下／全部存草稿",
+  "ai.off3": "檢查退信與回覆 → 投遞紀錄 → 匯出 Excel",
+  "ai.onTitle": "設定了 AI",
+  "ai.onBadge": "多三件事",
+  "ai.onDesc": "AI 只負責讀材料和寫文案，改不改內文都由你決定。",
+  "ai.on1": "截圖／PDF／Word／聊天紀錄 → 自動辨識公司、信箱、職缺",
+  "ai.on2": "讀一遍附件裡的履歷 → 把姓名、學校、科系、年級、電話、信箱填進內文",
+  "ai.on3": "對話改內文：「改短一點」「突出量化經歷」，滿意了按「使用此內文」",
+  "ai.note": "三個提示詞不是藏在程式碼裡的字串，而是儲存庫裡可以直接改的 Markdown：<code>recipient_soul.md<\/code>（辨識收件人）、<code>resume_soul.md<\/code>（讀履歷）、<code>body_soul.md<\/code>（寫內文），應用程式裡點開就能看到原文。Key 只寫在本機 <code>~/.resumemailer/config.json<\/code>（權限 600）。",
+  "how.title": "五步走到寄信",
+  "how.sub": "第一次大約十分鐘，之後每次只要改表格和內文。",
+  "s1.t": "設定信箱",
+  "s1.d": "QQ／163／Gmail／Outlook 選一個填授權碼，測試連線通過即可。",
+  "s2.t": "匯入收件人",
+  "s2.d": "下載範本填表，或把截圖和材料丟給 AI 擷取，結果可編輯。",
+  "s3.t": "傳履歷、寫內文",
+  "s3.d": "附件勾一次；內文留大括號，主旨也一起寫範本。",
+  "s4.t": "預覽預檢",
+  "s4.d": "逐封看渲染結果，空變數、缺附件、重複投遞都會被標出來。",
+  "s5.t": "先寄一封再寄全部",
+  "s5.d": "先寄給自己、再寄第一封，確認後寄剩下的，進度隨時可停。",
+  "providers.title": "支援的主流 AI 模型",
+  "providers.sub": "要用 AI 時再選，不必額外安裝東西。",
+  "providers.glm": "GLM（智譜）",
+  "providers.custom": "自訂 API",
+  "providers.note": "支援自訂 API Base URL 與模型名稱，相容任何 OpenAI 格式的 AI 服務",
+  "who.title": "它適合誰，不適合誰",
+  "who.sub": "把邊界寫清楚，省得裝完才發現不對味。",
+  "who.yesTitle": "適合",
+  "who.yes1": "校招、實習海投：幾十到幾百家，每封都要換公司名稱與職缺",
+  "who.yes2": "手上有 Excel 名單，或者只有一堆招募群組截圖",
+  "who.yes3": "想先存草稿、在網頁信箱逐封檢查一遍再寄",
+  "who.yes4": "寄完想知道誰退信了、誰回覆了，還要留一份紀錄",
+  "who.yes5": "不想把信箱授權碼交給任何第三方網站",
+  "who.noTitle": "不適合",
+  "who.no1": "它不是郵件行銷工具：沒有訂閱名單，沒有開信率追蹤",
+  "who.no2": "寄出去的郵件收不回來，所以才有「先寄給自己」和「存草稿」",
+  "who.no3": "QQ 個人信箱大約每天 50 封，這是服務商的限制，程式改不了",
+  "who.no4": "它不替你寫履歷，也不替你面試",
+  "trouble.title": "常見失敗與處理",
+  "trouble.sub": "這些坑都寫進文件了，出錯時先看這張表。",
+  "tb.h1": "現象",
+  "tb.h2": "原因",
+  "tb.h3": "處理",
+  "tb.r1c": "用了登入密碼，或沒開啟 SMTP 服務",
+  "tb.r1d": "產生授權碼，確認設定裡 SMTP 已開啟",
+  "tb.r2c": "公司網路或代理擋了 465 埠",
+  "tb.r2d": "換網路，或改用 587 + STARTTLS",
+  "tb.r3a": "存草稿全部失敗",
+  "tb.r3c": "信箱沒開 IMAP，或草稿匣名稱特殊",
+  "tb.r3d": "程式會自動偵測 Drafts／草稿匣／[Gmail]/Drafts；仍失敗就改用直接寄送",
+  "tb.r4a": "後半段全部失敗",
+  "tb.r4c": "觸發每日寄信上限",
+  "tb.r4d": "設定「每日上限」，隔天繼續；QQ 個人信箱約每天 50 封",
+  "tb.r5a": "進了垃圾郵件匣",
+  "tb.r5c": "新信箱、短時間大量相同內容郵件",
+  "tb.r5d": "降速到每分鐘 10 封，內文帶姓名與職缺，別用群發式開頭",
+  "dl.title": "下載安裝，不必裝 Python",
+  "dl.sub": "到 Releases 下載對應安裝包，解壓就能用；資料存在本機 ~/.resumemailer。",
+  "dl.macT": "macOS（Apple 晶片 M1–M4）",
+  "dl.macMeta": "解壓 → 把 ResumeMailer.app 拖進「應用程式」→ 按兩下",
+  "dl.macNote": "沒有做程式碼簽章，第一次開啟會被攔：右鍵點 App → 打開 → 再按「打開」；或終端機執行 xattr -dr com.apple.quarantine。",
+  "dl.winT": "Windows 10 / 11",
+  "dl.winMeta": "解壓 → 按兩下 ResumeMailer\\ResumeMailer.exe",
+  "dl.winNote": "SmartScreen 提示時按「更多資訊」→「仍要執行」。",
+  "dl.go": "前往 Releases 下載 →",
+  "dl.comment": "# → 瀏覽器開啟 http://localhost:8765（需要 Python 3.10+）",
+  "dl.note": "不想敲指令也可以：macOS 按兩下 <code>啟動.command<\/code>、Windows 按兩下 <code>啟動.bat<\/code>，首次會自動建立虛擬環境並安裝相依套件。要部署到公網（Docker／Render／Fly.io），<b>務必設定 RESUMEMAILER_TOKEN<\/b>，否則任何人打開網址都能用你的實例寄信。",
+  "privacy.title": "你的資料在哪",
+  "privacy.sub": "投遞工具最敏感的是授權碼和名單，這兩樣都不出本機。",
+  "privacy.1": "信箱授權碼、API Key 只寫在本機 <b>~/.resumemailer/config.json<\/b>，檔案權限 600",
+  "privacy.2": "名單、內文、附件、紀錄都存在本機，<b>不上傳任何伺服器<\/b>",
+  "privacy.3": "只有你主動按下 AI 功能時，材料才會傳給對應的 AI 廠商",
+  "privacy.4": "程式碼 <b>MIT 開源<\/b>，全部可自行稽核；自架也不依賴作者",
+  "faq.title": "常見問題",
+  "faq.q1": "會洩漏我的信箱授權碼嗎？",
+  "faq.a1": "不會。設定寫在 ~/.resumemailer/config.json（權限 600），只在本機行程裡使用。只有你自己設定了 AI Key 並按下 AI 功能時，材料才會傳給對應的 AI 廠商。",
+  "faq.q2": "一次能寄多少封？",
+  "faq.a2": "取決於信箱服務商，不是程式：QQ 個人信箱約每天 50 封，163 約 100 封，Gmail 約 500 封。表格超過 2000 列會被截斷保護，單封附件上限 25MB。",
+  "faq.q3": "需要會 Python 嗎？",
+  "faq.a3": "不需要。下載 Release 裡的安裝包，解壓後按兩下就能用，資料存在 ~/.resumemailer，關掉視窗也不會丟。",
+  "faq.q4": "郵件寄出去可以收回嗎？",
+  "faq.a4": "不行。所以它給了兩條路：「先寄給自己」檢查排版與附件名稱，「全部存草稿」到網頁信箱逐封檢查後再寄。",
+  "faq.q5": "可以帶 HTML 排版或圖片簽名嗎？",
+  "faq.a5": "內文會自動產生 HTML 版本（保留換行），比純文字更不容易被判定為垃圾郵件；貼上完整 HTML 也會原樣寄出。",
+  "faq.q6": "會被判定成垃圾郵件嗎？",
+  "faq.a6": "降低機率的做法它都做了：依分鐘限速並加入隨機抖動、內文逐封替換、預檢阻止空變數與重複投遞、可直接存草稿。但新信箱短時間大量相同內容郵件仍可能進垃圾匣，建議降到每分鐘 10 封。",
+  "oss.title": "開始使用",
+  "oss.sub": "開源免費，MIT 授權，一行指令或一個安裝包。",
+  "oss.cardTitle": "完全開源 · MIT 授權",
+  "oss.cardDesc": "ResumeMailer 由 <a href=\"https://github.com/777cola\" style=\"color:var(--primary);font-weight:500;\">AutumnPants<\/a> 開發維護。歡迎貢獻程式碼、提 Issue、Star 支持！",
+  "oss.btn1": "GitHub 儲存庫",
+  "oss.btn2": "下載安裝包",
+  "footer.text": "<a href=\"https://github.com/777cola/ResumeMailer\">ResumeMailer<\/a> · 由 <a href=\"https://github.com/777cola\">@777cola<\/a> 打造 · MIT License · <a href=\"https://qijunhao.xyz\">qijunhao.xyz<\/a>"
+ },
+ "en": {
+  "title": "ResumeMailer — batch job-application mailer that keeps every email personal",
+  "metaDesc": "A local tool for sending job applications in bulk: import recipients from Excel or AI, personalise subject and body per row, send via SMTP or save to drafts over IMAP, then track bounces and replies. Everything stays on your machine.",
+  "nav.why": "Why",
+  "nav.features": "Features",
+  "nav.shots": "Screens",
+  "nav.download": "Download",
+  "nav.faq": "FAQ",
+  "nav.cta": "Get started →",
+  "hero.badge": "Open source · Free · Runs on your machine",
+  "hero.title": "Apply to 80 companies.<br><span>None slips through.<\/span>",
+  "hero.desc": "Hand it a recipient list, a résumé and one body template. It fills in each company and role, attaches the résumé, sends at 20 emails a minute, and records which ones landed and which bounced.<br>Free and open source. Your mailbox password never leaves your computer.",
+  "hero.cta1": "Download",
+  "hero.cta2": "What it does",
+  "hero.star": "Star on GitHub",
+  "svg.preview": "Delivery preview",
+  "svg.count": "12 emails",
+  "svg.co1": "Huatai Asset",
+  "svg.co2": "CITIC Securities",
+  "svg.co3": "Guosheng",
+  "svg.co4": "CICC",
+  "svg.ready": "Ready",
+  "svg.pending": "Pending",
+  "svg.progress": "Progress 70%",
+  "svg.attach": "Attachments: 2",
+  "svg.rate": "20/min",
+  "svg.send": "Send all",
+  "stats.n1": "20/min",
+  "stats.l1": "Default send rate, adjustable",
+  "stats.n2": "25 MB",
+  "stats.l2": "Attachment limit per email",
+  "stats.n3": "30 days",
+  "stats.l3": "Delivery log, exportable to Excel",
+  "compare.eyebrow": "The problem it solves",
+  "compare.title": "Same 80 companies. Two ways to do it.",
+  "compare.sub": "It is not faster mass mailing — it turns \"every email looks individually written\" into a repeatable process.",
+  "compare.badTitle": "By hand",
+  "compare.badSub": "One long night, held together by memory",
+  "compare.bad1": "Download the résumé 80 times, upload it 80 times",
+  "compare.bad2": "Paste the template 80 times, forget to change the company 3 times",
+  "compare.bad3": "Excel on one screen, webmail on the other, clicking send one by one",
+  "compare.bad4": "Only find out you hit a rate limit when the second half fails",
+  "compare.bad5": "Who replied, who bounced — all on you to remember",
+  "compare.goodTitle": "With ResumeMailer",
+  "compare.goodSub": "Fill one sheet, let the program do the rest",
+  "compare.good1": "Fill the sheet once, tick the résumé once, every email carries it",
+  "compare.good2": "{company} and {role} swap automatically — in the subject line too",
+  "compare.good3": "Send one to yourself, then the first email, then the rest",
+  "compare.good4": "Per-minute throttling plus a daily cap; it stops and tells you why",
+  "compare.good5": "Bounces, replies and timestamps land in one log, exportable to Excel",
+  "what.title": "What it actually does",
+  "what.sub": "Every item below ships in this version. Nothing here is a roadmap.",
+  "gA.t": "Recipients: three ways in",
+  "gA.lead": "However your list exists today, it ends up as one editable table.",
+  "gA.1": "<b>Download the Excel template<\/b>, fill it, upload it back — no AI involved, no key required",
+  "gA.2": "<b>Paste straight from Excel<\/b>; column names like Company / Email / Mail are all recognised",
+  "gA.3": "<b>AI intake<\/b>: job-group screenshots, role PDFs, HR Word docs, school sheets — up to 6 files at once, company / email / role extracted",
+  "gA.4": "Several addresses in one cell (comma, semicolon) become <b>separate emails<\/b> — the two HR contacts never see each other",
+  "gA.5": "Import in batches and it <b>merges by address<\/b>: duplicates skipped, earlier rows untouched",
+  "gA.6": "<b>Any extra column becomes a variable<\/b> — write {role} or {HR} in the body",
+  "gB.t": "Every email reads like a single one",
+  "gB.lead": "This is where it differs from a mail-merge tool.",
+  "gB.1": "<b>The subject line is personalised too<\/b>: Internship-{name}-{school}-{role}, rendered per row",
+  "gB.2": "Enter your details once and <b>9 placeholders<\/b> in the body are replaced — it even tells you how many braces are left",
+  "gB.3": "Two modes, switchable: <b>same email for everyone<\/b> (braces left untouched) or <b>one per recipient<\/b> (rendered per row)",
+  "gB.4": "With AI on, it <b>reads the attached résumé<\/b> and fills in name, school, major, year, phone, email",
+  "gB.5": "With AI on, <b>rewrite the body in chat<\/b> — \"shorter\", \"highlight quantified results\" — nothing changes until you click Use this text",
+  "gB.6": "An HTML version is generated automatically (line breaks kept) — less likely to be flagged as bulk mail",
+  "gC.t": "Sends safely, catches mistakes",
+  "gC.lead": "The expensive mistake in applying is the one you notice after it's gone.",
+  "gC.1": "<b>Send over SMTP<\/b>, or <b>save to drafts over IMAP<\/b> and review each one in webmail first",
+  "gC.2": "<b>Pre-flight checks<\/b>: unreplaced braces, no attachment selected, duplicate applications, daily cap exceeded — all flagged",
+  "gC.3": "Chinese filenames (<code>陈知远-简历.pdf<\/code>) stay intact in Outlook and Foxmail; anything over 25 MB is blocked early",
+  "gC.4": "<b>Automatic retry<\/b> on flaky networks; rerun with \"skip already sent\" to resend only the failures",
+  "gC.5": "Deduplicated within the batch and checked against 30 days of history — \"you already applied here\"",
+  "gC.6": "<b>Live progress, stop anytime<\/b>; 50 emails won't freeze the page, and progress survives a restart",
+  "gD.t": "Afterwards: who bounced, who replied",
+  "gD.lead": "A delivery is not over when you hit send.",
+  "gD.1": "<b>Bounce detection<\/b>: scans the inbox for Mailer-Daemon replies, marks dead addresses, skips them next time",
+  "gD.2": "<b>Reply matching<\/b> by sender address and In-Reply-To, so a reply from a different HR address is still caught",
+  "gD.3": "<b>30 days of delivery history<\/b>: who you applied to, who replied, who bounced",
+  "gD.4": "<b>One-click export to Excel<\/b> — useful for your own review",
+  "gD.5": "<b>Operation log<\/b>: resets and log clearing are recorded with their backup path",
+  "gD.6": "<b>Factory reset<\/b> in the corner: clears mailbox, keys, list, attachments and logs — after backing them up to backup-&lt;timestamp&gt;",
+  "shots.title": "What it looks like",
+  "shots.sub": "Real screenshots from a local run. Not mockups.",
+  "shots.c1": "Recipients: edits save themselves; a wrong address is the worst mistake, so you get warned to check before sending.",
+  "shots.c2": "Body: one template plus variables; switch to \"one per recipient\" and it renders per row.",
+  "shots.c3": "Preview & send: see each email as it will render, then send one or send all.",
+  "vars.title": "One template, 80 versions",
+  "vars.sub": "Each row in the sheet is one record. Braces in the subject and body are replaced row by row.",
+  "vars.th0": "#",
+  "vars.th1": "Company",
+  "vars.th2": "To",
+  "vars.th3": "Role",
+  "vars.th4": "HR",
+  "vars.rendered": "Subject template: Internship-{name}-{school}-{role}",
+  "vars.r1": "Row 1 renders as → <b>Internship-Chen Zhiyuan-ECUST-Quant Research Intern<\/b>",
+  "vars.r2": "Body → \"Dear <b>Ms. Zhou<\/b>, I am <b>Chen Zhiyuan<\/b>, a finance student at ECUST, applying for the <b>Quant Research Intern<\/b> role…\"",
+  "vars.r3": "Row 2 renders as → <b>Internship-Chen Zhiyuan-ECUST-Research Assistant Intern<\/b>, addressed to <b>Mr. Li<\/b>",
+  "vars.note": "Any extra column becomes a variable. In \"same email for everyone\" mode the braces go out untouched — the pre-flight check flags them first.",
+  "ai.title": "AI is optional, not a prerequisite",
+  "ai.sub": "Skip every key and the whole flow still works. AI just removes three manual chores.",
+  "ai.offTitle": "Without AI",
+  "ai.offBadge": "Default",
+  "ai.offDesc": "Sending, variable rendering and bounce parsing are all local rules — no model involved.",
+  "ai.off1": "Configure mailbox → download template → upload résumé → write the body once",
+  "ai.off2": "Pre-flight → send to yourself → send the first one → send the rest or save all as drafts",
+  "ai.off3": "Check bounces and replies → delivery log → export to Excel",
+  "ai.onTitle": "With AI",
+  "ai.onBadge": "Three extras",
+  "ai.onDesc": "AI only reads your material and drafts text. Nothing is applied until you click.",
+  "ai.on1": "Screenshots / PDFs / Word files / chat logs → company, email and role extracted",
+  "ai.on2": "Reads the attached résumé → fills name, school, major, year, phone and email into the body",
+  "ai.on3": "Rewrite in chat — \"shorter\", \"highlight quantified results\" — apply it when you're happy",
+  "ai.note": "The three prompts are not strings buried in code: they are Markdown files in the repo you can edit — <code>recipient_soul.md<\/code> (extract recipients), <code>resume_soul.md<\/code> (read the résumé), <code>body_soul.md<\/code> (write the email). The app shows you the exact text. Keys are stored only in <code>~/.resumemailer/config.json<\/code> (mode 600).",
+  "how.title": "Five steps to send",
+  "how.sub": "About ten minutes the first time. After that you only touch the sheet and the body.",
+  "s1.t": "Connect a mailbox",
+  "s1.d": "Pick QQ / 163 / Gmail / Outlook, paste the app password, run the connection test.",
+  "s2.t": "Import recipients",
+  "s2.d": "Fill the template, or drop screenshots and documents on the AI intake — results stay editable.",
+  "s3.t": "Résumé and body",
+  "s3.d": "Tick the attachment once; leave braces in the body and write the subject as a template.",
+  "s4.t": "Preview and pre-flight",
+  "s4.d": "See every rendered email; empty variables, missing attachments and duplicates get flagged.",
+  "s5.t": "Send one, then the rest",
+  "s5.d": "Send to yourself, then the first recipient, then the remainder — stoppable at any point.",
+  "providers.title": "Works with the major AI providers",
+  "providers.sub": "Only needed if you turn AI on; nothing extra to install.",
+  "providers.glm": "GLM (Zhipu)",
+  "providers.custom": "Custom API",
+  "providers.note": "Custom base URL and model name supported — any OpenAI-compatible service works",
+  "who.title": "Who it is for, and who it isn't",
+  "who.sub": "Clear boundaries beat surprises after installing.",
+  "who.yesTitle": "Good fit",
+  "who.yes1": "Campus and internship applications: dozens to hundreds, each needing a different company and role",
+  "who.yes2": "You have an Excel list, or only a pile of job-group screenshots",
+  "who.yes3": "You want drafts first, reviewed one by one in webmail",
+  "who.yes4": "You want to know who bounced and who replied, and keep a record",
+  "who.yes5": "You won't hand your mailbox password to a third-party website",
+  "who.noTitle": "Not a fit",
+  "who.no1": "It is not email marketing: no subscriber lists, no open tracking",
+  "who.no2": "Sent mail can't be recalled — hence \"send to yourself\" and \"save as drafts\"",
+  "who.no3": "QQ personal mail allows about 50 a day; that's the provider's limit, not the app's",
+  "who.no4": "It won't write your résumé or attend the interview",
+  "trouble.title": "Common failures, and what to do",
+  "trouble.sub": "Every one of these is in the docs. Check the table before debugging.",
+  "tb.h1": "Symptom",
+  "tb.h2": "Cause",
+  "tb.h3": "Fix",
+  "tb.r1c": "Login password used, or SMTP not enabled",
+  "tb.r1d": "Generate an app password; enable SMTP in settings",
+  "tb.r2c": "Corporate network or proxy blocks port 465",
+  "tb.r2d": "Switch network, or use 587 with STARTTLS",
+  "tb.r3a": "Every draft fails",
+  "tb.r3c": "IMAP disabled, or an unusual drafts folder name",
+  "tb.r3d": "The app probes Drafts / 草稿箱 / [Gmail]/Drafts; otherwise send directly",
+  "tb.r4a": "Second half all fails",
+  "tb.r4c": "Daily sending limit reached",
+  "tb.r4d": "Set a daily cap and continue tomorrow; QQ personal mail is about 50/day",
+  "tb.r5a": "Landed in spam",
+  "tb.r5c": "New mailbox, many identical mails in a short window",
+  "tb.r5d": "Drop to 10/min, include name and role, skip bulk-mail openings",
+  "dl.title": "Download — no Python needed",
+  "dl.sub": "Grab the package from Releases and unzip it. Data lives in ~/.resumemailer.",
+  "dl.macT": "macOS (Apple silicon M1–M4)",
+  "dl.macMeta": "Unzip → drag ResumeMailer.app into Applications → double-click",
+  "dl.macNote": "The app isn't code-signed, so the first launch is blocked: right-click the app → Open → Open again; or run xattr -dr com.apple.quarantine.",
+  "dl.winT": "Windows 10 / 11",
+  "dl.winMeta": "Unzip → double-click ResumeMailer\\ResumeMailer.exe",
+  "dl.winNote": "On the SmartScreen prompt choose More info → Run anyway.",
+  "dl.go": "Get it from Releases →",
+  "dl.comment": "# → open http://localhost:8765 (requires Python 3.10+)",
+  "dl.note": "Prefer no terminal? Double-click <code>启动.command<\/code> on macOS or <code>启动.bat<\/code> on Windows — the first run creates a virtualenv and installs dependencies. Deploying publicly (Docker / Render / Fly.io)? <b>Set RESUMEMAILER_TOKEN<\/b>, or anyone who opens the URL can send from your instance.",
+  "privacy.title": "Where your data lives",
+  "privacy.sub": "The sensitive parts of an application tool are the app password and the list. Neither leaves your machine.",
+  "privacy.1": "Mailbox password and API keys are written to <b>~/.resumemailer/config.json<\/b> with mode 600",
+  "privacy.2": "Recipients, bodies, attachments and logs stay local — <b>nothing is uploaded<\/b>",
+  "privacy.3": "Material is sent to an AI provider only when you click an AI feature yourself",
+  "privacy.4": "<b>MIT licensed<\/b> and fully auditable; self-hosting doesn't depend on the author",
+  "faq.title": "FAQ",
+  "faq.q1": "Can it leak my mailbox password?",
+  "faq.a1": "No. It is stored in ~/.resumemailer/config.json (mode 600) and used only by the local process. Material goes to an AI provider only when you have configured a key and clicked an AI feature.",
+  "faq.q2": "How many emails can I send?",
+  "faq.a2": "That's the provider's limit, not the app's: about 50/day for QQ personal mail, 100 for 163, 500 for Gmail. Sheets over 2000 rows are truncated for safety; attachments cap at 25 MB each.",
+  "faq.q3": "Do I need to know Python?",
+  "faq.a3": "No. Download the release package and double-click. Data lives in ~/.resumemailer and survives closing the window.",
+  "faq.q4": "Can I recall an email after sending?",
+  "faq.a4": "No. That's why there are two guards: send one to yourself first, or save everything as drafts and review in webmail.",
+  "faq.q5": "Can I use HTML layout or an image signature?",
+  "faq.a5": "An HTML version is generated automatically (line breaks preserved), which is less likely to be treated as bulk mail. Pasted HTML goes out as-is.",
+  "faq.q6": "Will it end up in spam?",
+  "faq.a6": "Everything cheap is done: per-minute throttling with jitter, per-recipient bodies, pre-flight checks against empty variables and duplicates, drafts mode. A new mailbox sending many identical mails quickly can still land in spam — drop to 10/min.",
+  "oss.title": "Get started",
+  "oss.sub": "Free and open source under MIT. One command or one installer.",
+  "oss.cardTitle": "Fully open source · MIT",
+  "oss.cardDesc": "Built and maintained by <a href=\"https://github.com/777cola\" style=\"color:var(--primary);font-weight:500;\">AutumnPants<\/a>. Issues, pull requests and stars are welcome.",
+  "oss.btn1": "GitHub repo",
+  "oss.btn2": "Download",
+  "footer.text": "<a href=\"https://github.com/777cola/ResumeMailer\">ResumeMailer<\/a> · built by <a href=\"https://github.com/777cola\">@777cola<\/a> · MIT License · <a href=\"https://qijunhao.xyz\">qijunhao.xyz<\/a>"
+ }
+};
 (function(){
-  var I18N = {"zh": {"title": "ResumeMailer · 简历投递助手 — 批量发送求职邮件", "metaDesc": "批量发送求职邮件的本地工具：Excel 导入收件人、AI 撰写正文、附件批量附加、SMTP/IMAP 双模式发送，数据全部留在本机。", "nav.features": "功能", "nav.how": "使用流程", "nav.oss": "开源", "nav.cta": "立即使用 →", "hero.badge": "开源 · 免费 · 本地安全", "hero.title": "批量投递简历，<br><span>一封都不落下</span>", "hero.desc": "准备一份收件人名单（表格、截图、聊天记录都行）、一份简历、一段正文，<br>剩下的逐封填写、加附件、按节奏发送，都交给它。<br>开源、免费，只在你自己的电脑上跑。", "hero.cta1": "快速开始", "hero.cta2": "了解功能", "hero.star": "Star on GitHub", "svg.preview": "投递预览", "svg.count": "共 12 封", "svg.ready": "就绪", "svg.pending": "待定", "svg.progress": "发送进度 70%", "svg.attach": "附件: 2 个文件", "svg.rate": "20 封/分钟", "svg.send": "发送全部", "stats.l1": "本地安全 · 数据不出库", "stats.n2": "5 步", "stats.l2": "配置到发送，极简流程", "stats.l3": "AI 提供商支持", "features.title": "功能特点", "features.sub": "一个工具，覆盖求职投递全流程——从 Excel 导入到一键发送。", "f1.t": "邮件发送", "f1.d": "支持 SMTP 直接发送或 IMAP 存草稿审核后再发。两种模式灵活切换，满足不同审慎需求。", "f2.t": "批量收件人", "f2.d": "上传 Excel 模板一键导入。支持自动解析，覆盖全量收件人信息，批量管理轻松高效。", "f3.t": "AI 自动填充", "f3.d": "粘贴公司或岗位信息，AI 自动提取公司名、邮箱、主题，再不用手动逐条录入。", "f4.t": "变量替换正文", "f4.d": "支持 <code>{公司名}</code> <code>{姓名}</code> <code>{学校}</code> 等变量，一封模板自动适配每一家公司。", "f5.t": "附件管理", "f5.d": "上传简历、求职信等附件，自动附加到每一封邮件。拖拽上传，批量管理。", "f6.t": "发送日志", "f6.d": "完整发送历史，失败自动标记，支持重试。每次投递都有据可查，不遗漏任何一封。", "f7.t": "AI 对话撰写", "f7.d": "与 AI 对话定制邮件正文，不满意随时修改。AI 理解语境，生成得体表达。", "f8.t": "智能限速", "f8.d": "可配置发送速率，避免触发反垃圾机制。默认 20 封/分钟，安心批量投递。", "f9.t": "本地安全", "f9.d": "所有密钥、配置、数据全部存储在本地。代码完全开源透明，没有隐私泄露风险。", "how.title": "五步投递", "how.sub": "从配置邮箱到发送完成，5 步搞定。", "s1.t": "配置邮箱", "s1.d": "选择服务商或手动填写 SMTP/IMAP，测试连接确保可用。", "s2.t": "导入收件人", "s2.d": "上传 Excel 模板或使用 AI 自动提取收件人信息。", "s3.t": "编辑正文", "s3.d": "撰写邮件模板，使用变量自动替换公司名等信息。", "s4.t": "上传附件", "s4.d": "拖拽上传简历和求职信，自动附加到全部邮件。", "s5.t": "预览发送", "s5.d": "逐封预览确认，存草稿或直接发送。全程可控。", "providers.title": "支持的主流 AI 模型", "providers.sub": "多个 AI 提供商可选，按需切换。", "providers.custom": "自定义 API", "providers.note": "支持自定义 API Base URL 和模型名，兼容任何 OpenAI 格式的 AI 服务", "oss.title": "开始使用", "oss.sub": "开源免费，一行命令启动本地服务。", "oss.comment": "# → 浏览器打开 http://localhost:8765", "oss.cardTitle": "完全开源 · MIT 协议", "oss.cardDesc": "ResumeMailer 由 <a href=\"https://github.com/777cola\" style=\"color:var(--primary);font-weight:500;\">AutumnPants</a> 开发维护。欢迎贡献代码、提 Issue、Star 支持！", "oss.btn1": "GitHub 仓库", "oss.btn2": "快速使用", "footer.text": "<a href=\"https://github.com/777cola/ResumeMailer\">ResumeMailer</a> · 由 <a href=\"https://github.com/777cola\">@777cola</a> 构建 · MIT License · <a href=\"https://qijunhao.xyz\">qijunhao.xyz</a>", "svg.co1": "华泰资产", "svg.co2": "中信证券", "svg.co3": "国盛证券", "svg.co4": "中金公司", "providers.glm": "GLM (智谱)"}, "hant": {"title": "ResumeMailer · 履歷投遞助手 — 批次寄送求職郵件", "metaDesc": "批次寄送求職郵件的本機工具：Excel 匯入收件人、AI 撰寫正文、附件批次附加、SMTP/IMAP 雙模式寄送，資料全部留在本機。", "nav.features": "功能", "nav.how": "使用流程", "nav.oss": "開源", "nav.cta": "立即使用 →", "hero.badge": "開源 · 免費 · 本機安全", "hero.title": "批次投遞履歷，<br><span>一封都不遺漏</span>", "hero.desc": "準備一份收件人名單（表格、截圖、聊天記錄都行）、一份履歷、一段正文，<br>剩下的逐封填寫、加附件、按節奏寄出，都交給它。<br>開源、免費，只在你自己的電腦上跑。", "hero.cta1": "快速開始", "hero.cta2": "瞭解功能", "hero.star": "GitHub 按個 Star", "svg.preview": "投遞預覽", "svg.count": "共 12 封", "svg.ready": "就緒", "svg.pending": "待定", "svg.progress": "傳送進度 70%", "svg.attach": "附件：2 個檔案", "svg.rate": "20 封／分鐘", "svg.send": "全部寄出", "stats.l1": "本機安全 · 資料不出庫", "stats.n2": "5 步", "stats.l2": "從設定到寄出，極簡流程", "stats.l3": "AI 供應商支援", "features.title": "功能特點", "features.sub": "一個工具，覆蓋求職投遞全流程——從 Excel 匯入到一鍵寄出。", "f1.t": "郵件寄送", "f1.d": "支援 SMTP 直接寄送或 IMAP 存草稿審核後再寄。兩種模式自由切換，滿足不同審慎需求。", "f2.t": "批次收件人", "f2.d": "上傳 Excel 範本一鍵匯入。支援自動解析，涵蓋完整收件人資訊，批次管理輕鬆高效。", "f3.t": "AI 自動填入", "f3.d": "貼上公司或職缺資訊，AI 自動擷取公司名、信箱、主旨，再也不用逐筆手動輸入。", "f4.t": "變數替換正文", "f4.d": "支援 <code>{公司名}</code> <code>{姓名}</code> <code>{學校}</code> 等變數，一封範本自動適配每一家公司。", "f5.t": "附件管理", "f5.d": "上傳履歷、求職信等附件，自動附加到每一封郵件。拖曳上傳，批次管理。", "f6.t": "寄送紀錄", "f6.d": "完整寄送歷史，失敗自動標記，支援重試。每次投遞都有據可查，不遺漏任何一封。", "f7.t": "AI 對話撰寫", "f7.d": "與 AI 對話客製郵件正文，不滿意隨時修改。AI 理解語境，生成得體表達。", "f8.t": "智慧限速", "f8.d": "可設定寄送速率，避免觸發反垃圾機制。預設 20 封／分鐘，安心批次投遞。", "f9.t": "本機安全", "f9.d": "所有金鑰、設定、資料全部儲存在本機。程式碼完全開源透明，沒有隱私外洩風險。", "how.title": "五步投遞", "how.sub": "從設定信箱到寄送完成，5 步搞定。", "s1.t": "設定信箱", "s1.d": "選擇服務商或手動填寫 SMTP/IMAP，測試連線確保可用。", "s2.t": "匯入收件人", "s2.d": "上傳 Excel 範本或使用 AI 自動擷取收件人資訊。", "s3.t": "編輯正文", "s3.d": "撰寫郵件範本，使用變數自動替換公司名等資訊。", "s4.t": "上傳附件", "s4.d": "拖曳上傳履歷和求職信，自動附加到全部郵件。", "s5.t": "預覽寄送", "s5.d": "逐封預覽確認，存草稿或直接寄送。全程可控。", "providers.title": "支援的主流 AI 模型", "providers.sub": "多個 AI 供應商可選，依需求切換。", "providers.custom": "自訂 API", "providers.note": "支援自訂 API Base URL 和模型名稱，相容任何 OpenAI 格式的 AI 服務", "oss.title": "開始使用", "oss.sub": "開源免費，一行指令啟動本機服務。", "oss.comment": "# → 瀏覽器開啟 http://localhost:8765", "oss.cardTitle": "完全開源 · MIT 授權", "oss.cardDesc": "ResumeMailer 由 <a href=\"https://github.com/777cola\" style=\"color:var(--primary);font-weight:500;\">AutumnPants</a> 開發維護。歡迎貢獻程式碼、提 Issue、按 Star 支持！", "oss.btn1": "GitHub 儲存庫", "oss.btn2": "快速使用", "footer.text": "<a href=\"https://github.com/777cola/ResumeMailer\">ResumeMailer</a> · 由 <a href=\"https://github.com/777cola\">@777cola</a> 打造 · MIT License · <a href=\"https://qijunhao.xyz\">qijunhao.xyz</a>", "svg.co1": "華泰資產", "svg.co2": "中信證券", "svg.co3": "國盛證券", "svg.co4": "中金公司", "providers.glm": "GLM（智譜）"}, "en": {"title": "ResumeMailer — send job applications in bulk", "metaDesc": "A local tool for sending job applications in bulk: Excel import, AI-written copy, attachments and SMTP/IMAP delivery. All data stays on your machine.", "nav.features": "Features", "nav.how": "How it works", "nav.oss": "Open source", "nav.cta": "Get started →", "hero.badge": "Open source · Free · Stays on your machine", "hero.title": "Send your résumé everywhere,<br><span>without missing one</span>", "hero.desc": "All you need is a list of contacts — a spreadsheet, a screenshot, even a chat log — one résumé and one message.<br>It fills in each email, attaches the file and sends at your pace.<br>Open source, free, and it runs only on your own computer.", "hero.cta1": "Quick start", "hero.cta2": "See features", "hero.star": "Star on GitHub", "svg.preview": "Delivery preview", "svg.count": "12 emails", "svg.ready": "Ready", "svg.pending": "Pending", "svg.progress": "Sending 70%", "svg.attach": "Attachments: 2 files", "svg.rate": "20 emails/min", "svg.send": "Send all", "stats.l1": "Local only — data never leaves your machine", "stats.n2": "5 steps", "stats.l2": "From setup to sent", "stats.l3": "AI providers supported", "features.title": "What it does", "features.sub": "One tool for the whole application flow — from Excel import to one-click sending.", "f1.t": "Email delivery", "f1.d": "Send directly over SMTP, or save drafts over IMAP and review before sending. Switch between the two whenever you like.", "f2.t": "Bulk recipients", "f2.d": "Upload the Excel template and import in one click, with automatic parsing for every contact field.", "f3.t": "AI autofill", "f3.d": "Paste a company or job description and AI pulls out the company, email and subject for you.", "f4.t": "Variable templates", "f4.d": "Use variables like <code>{company}</code> <code>{name}</code> <code>{school}</code> — one template adapts itself to every company.", "f5.t": "Attachments", "f5.d": "Add your résumé and cover letter once; they ride along with every email. Drag, drop, done.", "f6.t": "Send log", "f6.d": "Full sending history, failures flagged automatically, retries supported. Every application accounted for.", "f7.t": "AI drafting", "f7.d": "Draft the body in conversation with AI and revise until it sounds right. It understands the context.", "f8.t": "Smart rate limiting", "f8.d": "Set the sending rate to stay clear of spam filters. The default is 20 emails a minute.", "f9.t": "Private by design", "f9.d": "Keys, settings and data all stay on your machine. The code is open source, so you can check for yourself.", "how.title": "Five steps", "how.sub": "From email setup to sent, in five steps.", "s1.t": "Set up email", "s1.d": "Pick a provider or enter SMTP/IMAP details manually, then test the connection.", "s2.t": "Import recipients", "s2.d": "Upload the Excel template, or let AI pull the contact details out for you.", "s3.t": "Write the email", "s3.d": "Draft your template and let variables swap in each company's details.", "s4.t": "Add attachments", "s4.d": "Drag in your résumé and cover letter; they go out with every message.", "s5.t": "Review and send", "s5.d": "Check each email, save as draft or send. You stay in control.", "providers.title": "Supported AI models", "providers.sub": "Pick any provider and switch whenever you like.", "providers.custom": "Custom API", "providers.note": "Custom API base URLs and model names work too — any OpenAI-compatible service.", "oss.title": "Get started", "oss.sub": "Open source and free — one command starts the local server.", "oss.comment": "# → open http://localhost:8765 in your browser", "oss.cardTitle": "Fully open source · MIT licence", "oss.cardDesc": "ResumeMailer is built and maintained by <a href=\"https://github.com/777cola\" style=\"color:var(--primary);font-weight:500;\">AutumnPants</a>. Contributions, issues and stars are all welcome.", "oss.btn1": "GitHub repository", "oss.btn2": "Quick start", "footer.text": "<a href=\"https://github.com/777cola/ResumeMailer\">ResumeMailer</a> · built by <a href=\"https://github.com/777cola\">@777cola</a> · MIT License · <a href=\"https://qijunhao.xyz\">qijunhao.xyz</a>", "svg.co1": "Huatai Asset Management", "svg.co2": "CITIC Securities", "svg.co3": "Guosheng Securities", "svg.co4": "CICC", "providers.glm": "GLM (Zhipu)"}};
   function apply(lang){
     if(!I18N[lang]) lang = 'zh';
     var t = I18N[lang];
@@ -537,11 +1573,10 @@ footer a:hover{text-decoration:underline}
   var saved = 'zh';
   try {
     var s = localStorage.getItem('lang');
-    if (s) saved = s === 'en' ? 'en' : (/hant|tw|hk|mo/i.test(s) ? 'hant' : 'zh');
+    if (s && I18N[s]) saved = s;
   } catch(e) {}
   apply(saved);
 })();
 </script>
-
 </body>
 </html>
