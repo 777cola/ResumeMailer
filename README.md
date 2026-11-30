@@ -78,7 +78,7 @@ AI 只负责读材料和写文案。Key 只存在本机 `config.json`（权限 6
 
 | 系统 | 文件 | 打开方式 |
 |---|---|---|
-| macOS（Apple 芯片 M1–M4） | `ResumeMailer-macos-arm64.zip` | 解压 → 把 `ResumeMailer.app` 拖进「应用程序」→ 双击 |
+| macOS（Apple 芯片 M 系列） | `ResumeMailer-macos-arm64.zip` | 解压 → 把 `ResumeMailer.app` 拖进「应用程序」→ 双击 |
 | Windows 10/11 | `ResumeMailer-windows-x64.zip` | 解压 → 双击 `ResumeMailer\ResumeMailer.exe` |
 
 安装包没做代码签名，第一次打开会被拦：

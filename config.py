@@ -70,6 +70,30 @@ AI_PRESETS = {
         "docs": "https://bailian.console.aliyun.com/",
         "vision": ["qwen3.8-max"],
     },
+    "腾讯混元": {
+        "base_url": "https://api.hunyuan.cloud.tencent.com/v1",
+        "models": ["hunyuan-turbos-latest", "hunyuan-t1-latest", "hunyuan-lite"],
+        "docs": "https://console.cloud.tencent.com/hunyuan/api-key",
+        "vision": [],
+    },
+    "Gemini": {
+        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "models": ["gemini-2.5-pro", "gemini-2.5-flash"],
+        "docs": "https://aistudio.google.com/app/apikey",
+        "vision": ["gemini-2.5-pro", "gemini-2.5-flash"],
+    },
+    "Ollama（本地）": {
+        "base_url": "http://localhost:11434/v1",
+        "models": [],
+        "docs": "https://ollama.com/download",
+        "vision": [],
+    },
+    "OpenRouter（中转）": {
+        "base_url": "https://openrouter.ai/api/v1",
+        "models": [],
+        "docs": "https://openrouter.ai/keys",
+        "vision": [],
+    },
     "自定义（OpenAI 兼容）": {
         "base_url": "",
         "models": [],

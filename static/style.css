@@ -240,8 +240,11 @@ table tr:hover td { background: #f5f8fc; }
 .provider-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; cursor: pointer; background: #fafbfc; transition: all 0.15s; }
 .provider-card:hover { border-color: var(--primary); background: #eef3fa; }
 .provider-card.active { border-color: var(--primary); background: #eef3fa; box-shadow: 0 0 0 2px rgba(26,75,140,0.12); }
-.pv-name { font-size: 13px; font-weight: 600; color: var(--text); }
-.pv-tag { display: inline-block; margin-top: 4px; font-size: 11px; color: #2e7d32; background: #e8f5e9; border-radius: 10px; padding: 1px 8px; }
+.pv-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pv-logo { width: 17px; height: 17px; flex: none; display: flex; align-items: center; justify-content: center; }
+.pv-logo svg { width: 17px; height: 17px; display: block; }
+.pv-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-tag { display: inline-block; margin-top: 6px; margin-left: 25px; font-size: 11px; color: #2e7d32; background: #e8f5e9; border-radius: 10px; padding: 1px 8px; }
 .plain-list { margin: 8px 0 8px 18px; font-size: 13px; color: #444; line-height: 1.8; }
 .plain-list code { background: #eef3fa; padding: 1px 5px; border-radius: 3px; font-size: 12px; color: var(--primary); }
 
