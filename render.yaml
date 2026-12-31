@@ -2,6 +2,9 @@
 # 访问 https://render.com → New Web Service → 连接 GitHub 仓库即可
 # 或者直接点击：
 # https://render.com/deploy?repo=https://github.com/777cola/ResumeMailer
+#
+# 注意：Render Free 套餐不支持挂载持久磁盘（休眠重启后 /data 会清空）。
+# 如需持久化配置与日志，请将 plan 改为 starter（$7/月）并取消下方 disk 注释。
 
 services:
   - type: web
@@ -20,7 +23,8 @@ services:
       # 公网部署务必取消注释并改成自己的口令，否则任何人都能访问你的配置与附件
       # - key: RESUMEMAILER_TOKEN
       #   value: change-me
-    disk:
-      name: data
-      mountPath: /data
-      sizeGB: 1
+    # 需要持久存储时改用 plan: starter 并取消以下注释：
+    # disk:
+    #   name: data
+    #   mountPath: /data
+    #   sizeGB: 1

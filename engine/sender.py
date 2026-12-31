@@ -110,8 +110,25 @@ def check_address(raw) -> str:
     return ""
 
 
+def _read_attachments_cached(attachments: List[str]) -> list:
+    """一次读入内存，避免 200 封批次重复读盘"""
+    cached = []
+    for filepath in attachments or []:
+        path = Path(filepath)
+        if not path.is_file():
+            continue
+        ctype, _ = mimetypes.guess_type(path.name)
+        if ctype and "/" in ctype:
+            maintype, subtype = ctype.split("/", 1)
+        else:
+            maintype, subtype = "application", "octet-stream"
+        cached.append((path.name, maintype, subtype, path.read_bytes()))
+    return cached
+
+
 def build_message(cfg: EmailConfig, to_addr: str, subject: str, body: str, html: str,
-                  attachments: List[str], cc_self: bool = False) -> EmailMessage:
+                  attachments: List[str], cc_self: bool = False,
+                  _cached_attachments: list = None) -> EmailMessage:
     msg = EmailMessage()
     msg["From"] = formataddr((cfg.sender_name.strip(), cfg.email))
     msg["To"] = to_addr
@@ -126,18 +143,9 @@ def build_message(cfg: EmailConfig, to_addr: str, subject: str, body: str, html:
     if html and html.strip() != (body or "").strip():
         msg.add_alternative(html, subtype="html")
 
-    for filepath in attachments or []:
-        path = Path(filepath)
-        if not path.is_file():
-            continue
-        ctype, _ = mimetypes.guess_type(path.name)
-        if ctype and "/" in ctype:
-            maintype, subtype = ctype.split("/", 1)
-        else:
-            maintype, subtype = "application", "octet-stream"
-        with open(path, "rb") as f:
-            msg.add_attachment(f.read(), maintype=maintype, subtype=subtype,
-                               filename=path.name)
+    items = _cached_attachments if _cached_attachments is not None else _read_attachments_cached(attachments)
+    for name, maintype, subtype, data in items:
+        msg.add_attachment(data, maintype=maintype, subtype=subtype, filename=name)
     return msg
 
 
@@ -289,29 +297,60 @@ class _DraftSink:
             self.conn = None
 
 
-def test_connection(cfg: EmailConfig) -> tuple:
-    """测试 SMTP + IMAP 连接，返回 (ok, msg)"""
+def test_connection_detail(cfg: EmailConfig) -> dict:
+    """分别测试 SMTP 和 IMAP 连接，返回独立状态（只直发不存草稿时 IMAP 失败不阻断）"""
+    smtp_ok, smtp_msg = False, ""
     try:
         if cfg.use_ssl:
             s = smtplib.SMTP_SSL(cfg.smtp_host, int(cfg.smtp_port), timeout=10)
         else:
             s = smtplib.SMTP(cfg.smtp_host, int(cfg.smtp_port), timeout=10)
+            s.ehlo()
             s.starttls()
+            s.ehlo()
         s.login(cfg.email, cfg.auth_code)
         s.quit()
+        smtp_ok, smtp_msg = True, "SMTP 连接正常（可直接发信）"
     except smtplib.SMTPAuthenticationError:
-        return (False, "SMTP 认证失败：邮箱或授权码不对（注意不是登录密码，要用授权码）")
+        smtp_msg = "SMTP 认证失败：邮箱或授权码不对（注意不是登录密码，要去邮箱设置生成授权码）"
     except Exception as e:
-        return (False, f"SMTP 连接失败：{e}")
+        smtp_msg = f"SMTP 连接失败：{_friendly_error(e)}"
 
-    try:
-        conn = imaplib.IMAP4_SSL(cfg.imap_host, int(cfg.imap_port), timeout=10)
-        conn.login(cfg.email, cfg.auth_code)
-        conn.logout()
-    except Exception as e:
-        return (False, f"SMTP 正常，IMAP 连接失败：{e}（只发不存草稿可忽略）")
+    imap_host = (cfg.imap_host or "").strip()
+    if not imap_host:
+        imap_ok, imap_skipped = False, True
+        imap_msg = "未填写 IMAP 服务器（只影响存草稿与收件箱扫描，不影响直发）"
+    else:
+        imap_skipped = False
+        try:
+            conn = imaplib.IMAP4_SSL(imap_host, int(cfg.imap_port), timeout=10)
+            conn.login(cfg.email, cfg.auth_code)
+            conn.logout()
+            imap_ok, imap_msg = True, "IMAP 连接正常（支持存草稿与退信回复扫描）"
+        except Exception as e:
+            imap_ok = False
+            imap_msg = f"IMAP 未连通：{e}（不影响 SMTP 直发，要存草稿或查退信需在邮箱设置里开启 IMAP）"
 
-    return (True, "SMTP + IMAP 连接成功")
+    if smtp_ok and imap_ok:
+        summary = "SMTP + IMAP 全部连接成功"
+    elif smtp_ok:
+        summary = f"SMTP 已连通，可以直接发信。{imap_msg}"
+    else:
+        summary = smtp_msg
+
+    return {
+        "ok": smtp_ok,
+        "smtp": {"ok": smtp_ok, "msg": smtp_msg},
+        "imap": {"ok": imap_ok, "msg": imap_msg, "skipped": imap_skipped},
+        "msg": summary,
+    }
+
+
+def test_connection(cfg: EmailConfig) -> tuple:
+    """兼容旧调用签名，返回 (ok, msg)"""
+    detail = test_connection_detail(cfg)
+    both_ok = detail["smtp"]["ok"] and (detail["imap"]["ok"] or detail["imap"]["skipped"])
+    return (both_ok, detail["msg"])
 
 
 def _friendly_error(e: Exception) -> str:
@@ -377,11 +416,15 @@ def send_batch(
                          f"多数邮箱会直接退回，请压缩后重试")
 
     is_dry = send_mode == "dry"
-    interval = 0 if is_dry else 60.0 / max(1, int(rate or 20))
-    link = _SmtpLink(cfg) if send_mode == "send" else None
+    is_send = send_mode == "send"
+    base_interval = 60.0 / max(1, int(rate or 20))
+    # 存草稿走 IMAP APPEND，不必按 SMTP 防反垃圾节奏每封硬等 3 秒，保留轻微节流即可
+    interval = 0 if is_dry else (base_interval if is_send else min(base_interval, 0.35))
+    link = _SmtpLink(cfg) if is_send else None
     sink = _DraftSink(cfg) if send_mode == "draft" else None
+    cached_attachments = _read_attachments_cached(attachments)
     sent_this_run = 0
-    started = time.monotonic()
+    last_op_at = None
 
     def emit(result):
         results.append(result)
@@ -401,7 +444,8 @@ def send_batch(
                           "error": "已取消，未发送"})
                 break
 
-            if not is_dry and daily_limit and (daily_sent + sent_this_run) >= daily_limit:
+            # 每日发信上限仅约束真正的 SMTP 直发，不拦存草稿和试跑
+            if is_send and daily_limit and (daily_sent + sent_this_run) >= daily_limit:
                 stopped = f"已达每日上限 {daily_limit} 封，剩余 {total - idx} 封未发"
                 for rest in recipients[idx:]:
                     emit({"company": rest.get("company", ""), "email": rest.get("email", ""),
@@ -422,6 +466,24 @@ def send_batch(
                       "error": problem})
                 continue
 
+            # 限速：按上一封真实发送时间排程（避免跳过/重试后出现连发脉冲），带 ±15% 抖动
+            if last_op_at is not None and interval > 0:
+                target_wait = interval * random.uniform(0.85, 1.15)
+                remain = target_wait - (time.monotonic() - last_op_at)
+                if remain > 0:
+                    end = time.monotonic() + remain
+                    while time.monotonic() < end:
+                        if cancel is not None and cancel.is_set():
+                            break
+                        time.sleep(min(0.3, end - time.monotonic()))
+                    if cancel is not None and cancel.is_set():
+                        stopped = "已取消"
+                        for rest in recipients[idx:]:
+                            emit({"company": rest.get("company", ""), "email": rest.get("email", ""),
+                                  "subject": "", "success": False, "status": "skipped",
+                                  "error": "已取消，未发送"})
+                        break
+
             rendered = render_email(r, user_info or {}, body, subject_template,
                                     render_body=not fixed_body)
             to_addr = str(r.get("email", "")).strip()
@@ -430,18 +492,21 @@ def send_batch(
                       "status": "failed", "error": ""}
             try:
                 msg = build_message(cfg, to_addr, rendered["subject"], rendered["body"],
-                                    rendered["html"], attachments, cc_self)
+                                    rendered["html"], attachments, cc_self,
+                                    _cached_attachments=cached_attachments)
                 result["message_id"] = msg.get("Message-ID", "")
                 if is_dry:
                     # 试跑：消息真的组装好了（附件可读、编码正确），但不发出去
                     result.update(success=True, status="dry")
                     time.sleep(0.15)
-                elif send_mode == "send":
+                elif is_send:
                     link.send(msg)
+                    last_op_at = time.monotonic()
                     result.update(success=True, status="sent")
                     sent_this_run += 1
                 else:
                     sink.append(msg)
+                    last_op_at = time.monotonic()
                     result.update(success=True, status="draft")
                     draft_box = sink.box or ""
             except smtplib.SMTPAuthenticationError:
@@ -456,18 +521,6 @@ def send_batch(
             except Exception as e:
                 result["error"] = _friendly_error(e)
             emit(result)
-
-            # 限速：按整批起点排程，不累积漂移；±15% 抖动，别像机器人
-            if idx < total - 1 and interval > 0:
-                target = started + (idx + 1) * interval
-                wait = target - time.monotonic()
-                if wait > 0:
-                    wait *= random.uniform(0.85, 1.15)
-                    end = time.monotonic() + wait
-                    while time.monotonic() < end:
-                        if cancel is not None and cancel.is_set():
-                            break
-                        time.sleep(min(0.3, end - time.monotonic()))
     finally:
         if link:
             link.close()

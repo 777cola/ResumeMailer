@@ -46,6 +46,9 @@ a = Analysis(
 
 pyz = PYZ(a.pure)
 
+ICON_ICNS = os.path.join(ROOT, "packaging", "assets", "icon.icns")
+ICON_ICO = os.path.join(ROOT, "packaging", "assets", "icon.ico")
+
 exe = EXE(
     pyz,
     a.scripts,
@@ -57,6 +60,7 @@ exe = EXE(
     strip=False,
     upx=False,
     console=sys.platform == "win32",
+    icon=ICON_ICO if (sys.platform == "win32" and os.path.exists(ICON_ICO)) else None,
 )
 
 coll = COLLECT(
@@ -72,7 +76,7 @@ if sys.platform == "darwin":
     app = BUNDLE(
         coll,
         name="ResumeMailer.app",
-        icon=None,
+        icon=ICON_ICNS if os.path.exists(ICON_ICNS) else None,
         bundle_identifier="xyz.qijunhao.resumemailer",
         info_plist={
             "CFBundleName": "ResumeMailer",

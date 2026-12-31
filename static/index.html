@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ResumeMailer · 简历投递助手</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231A4B8C'/%3E%3Cpath d='M9 12h14v2H9zm0 4h12v2H9zm0 4h10v2H9z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
@@ -321,22 +322,30 @@
 
         <div class="body-mode" role="radiogroup" aria-label="正文模式">
           <label class="mode-card">
-            <input type="radio" name="bodyMode" value="fixed" checked>
+            <input type="radio" name="bodyMode" value="vars" checked>
             <span class="mode-body">
-              <span class="mode-title">所有邮件同一封</span>
-              <span class="mode-desc">正文原样发出，一个花括号都不替换</span>
+              <span class="mode-title">每封不一样（推荐）</span>
+              <span class="mode-desc">正文里的 {姓名} {公司名} {岗位} 等变量按每个收件人替换</span>
             </span>
           </label>
           <label class="mode-card">
-            <input type="radio" name="bodyMode" value="vars">
+            <input type="radio" name="bodyMode" value="fixed">
             <span class="mode-body">
-              <span class="mode-title">每封不一样</span>
-              <span class="mode-desc">正文里的 {姓名} {公司名} {岗位} 等变量按每个收件人替换</span>
+              <span class="mode-title">所有邮件同一封</span>
+              <span class="mode-desc">正文原样发出，一个花括号都不替换（主题仍按行替换）</span>
             </span>
           </label>
         </div>
 
-        <div class="form-group" style="margin-top:16px;">
+        <div class="preset-bar" id="bodyPresetBar">
+          <span class="var-bar-label">场景模板</span>
+          <button type="button" class="preset-chip" data-preset="通用实习">通用实习</button>
+          <button type="button" class="preset-chip" data-preset="技术研发">技术研发</button>
+          <button type="button" class="preset-chip" data-preset="金融商科">金融商科</button>
+          <button type="button" class="preset-chip" data-preset="校招全职">校招全职</button>
+        </div>
+
+        <div class="form-group" style="margin-top:12px;">
           <label>正文 <span class="tip" id="bodyModeHint">每封按收件人替换变量</span></label>
           <textarea id="bodyEditor" rows="16"></textarea>
         </div>
@@ -364,7 +373,7 @@
         <hr class="divider">
 
         <h3>AI 辅助撰写</h3>
-        <p class="desc">让 AI 改写正文。填入的信息会一起发给模型，改完点「使用此正文」再保存。</p>
+        <p class="desc">按 <code>prompts/body_soul.md</code> 规则改写正文，结合你填写的个人信息生成纯文本模板，改完点「使用此正文」再保存。</p>
         <p class="tip" id="aiStatusBody"></p>
         <div class="chat-box">
           <div class="chat-msgs" id="bodyChatMsgs">
@@ -405,7 +414,7 @@
       </div>
     </section>
 
-    <!-- ═══ 6 发送 ═══ -->
+    <!-- ═══ 5 发送 ═══ -->
     <section id="tab-send" class="tab-content">
       <h2>预览 & 发送</h2>
       <div class="card">
@@ -424,6 +433,18 @@
         </div>
 
         <div id="preflight" class="preflight"></div>
+
+        <div id="previewToolbar" class="preview-toolbar" style="display:none;">
+          <span class="preview-range" id="previewRange"></span>
+          <label class="checkbox-label preview-filter">
+            <input type="checkbox" id="previewOnlyIssues">
+            <span id="previewIssuesLabel">只看有问题</span>
+          </label>
+          <div class="preview-pager">
+            <button type="button" class="btn btn-secondary btn-xs" id="previewPrevBtn">上一封</button>
+            <button type="button" class="btn btn-secondary btn-xs" id="previewNextBtn">下一封</button>
+          </div>
+        </div>
         <div id="sendPreview" class="preview-area"></div>
 
         <div class="first-batch" id="firstBatchBox" style="display:none;">
@@ -443,6 +464,19 @@
           <button class="btn btn-secondary" id="testBtn">先发给自己</button>
           <button class="btn btn-warning" id="draftBtn">全部存草稿</button>
           <button class="btn btn-danger" id="sendBtn">直接发送</button>
+        </div>
+
+        <div id="firstSendOverlay" class="warning-overlay" style="display:none;">
+          <div class="warning-box">
+            <h2 style="color:var(--primary);">确认发送第 1 封</h2>
+            <p class="desc" style="margin:6px 0 12px;">这封邮件会直接发给首位真实收件人，发出后无法撤回，请核对下面信息：</p>
+            <div id="firstSendDetail" class="first-confirm-card"></div>
+            <div id="firstSendWarn" class="preflight" style="margin-top:10px;"></div>
+            <div class="warning-actions" style="margin-top:16px;">
+              <button class="btn btn-secondary" id="firstConfirmCancel">取消</button>
+              <button class="btn btn-primary" id="firstConfirmOk">确认发出第 1 封</button>
+            </div>
+          </div>
         </div>
 
         <div id="sendWarning" class="warning-overlay" style="display:none;">
@@ -500,13 +534,14 @@
         <div class="send-summary" style="margin-top:14px;">
           <div class="stat"><span class="stat-label">已投递</span><span class="stat-value" id="statSent">0</span></div>
           <div class="stat"><span class="stat-label">已回复</span><span class="stat-value" id="statReplied">0</span></div>
+          <div class="stat"><span class="stat-label">自动回执</span><span class="stat-value" id="statAutoReplied">0</span></div>
           <div class="stat"><span class="stat-label">退信</span><span class="stat-value" id="statBounced">0</span></div>
         </div>
 
         <div class="table-wrap"><table id="contactTable"><thead><tr>
           <th>公司</th><th>邮箱</th><th>最近投递</th><th>状态</th><th>备注</th>
         </tr></thead><tbody></tbody></table></div>
-        <p class="tip" style="margin-top:8px;">退信地址会在下次发送时自动跳过；想强制重试，勾选「忽略退信记录」再发。回复只按发件地址匹配，自动回复也算。</p>
+        <p class="tip" style="margin-top:8px;">退信地址会在下次发送时自动跳过，想强制重试请勾选下方选项。系统自动回复和简历回执会单独标为「自动回执」，不与真人回复混在一起。</p>
         <label class="checkbox-label" style="margin-top:6px;"><input type="checkbox" id="includeDead"> 忽略退信记录（强制重发到死地址）</label>
       </div>
 

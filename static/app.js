@@ -9,6 +9,9 @@ let attachments = [];        // {name, path, size, on}
 let currentJob = null;
 let pollTimer = null;
 let lastPreview = null;
+let previewOffset = 0;
+const PREVIEW_LIMIT = 1;
+let previewOnlyIssues = false;
 let saveRecipientsTimer = null;
 let bodyChatHistory = [];
 const TOKEN_KEY = 'resumemailer_token';
@@ -75,7 +78,8 @@ document.querySelectorAll('.tab').forEach(tab => {
     document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
     tab.classList.add('active');
     $('tab-' + tab.dataset.tab).classList.add('active');
-    if (tab.dataset.tab === 'send') { loadPreview(); refreshFirstBatch(); }
+    try { history.replaceState(null, '', '#' + tab.dataset.tab); } catch (e) {}
+    if (tab.dataset.tab === 'send') { previewOffset = 0; loadPreview(); }
     if (tab.dataset.tab === 'attachments') loadMailPreview();
     if (tab.dataset.tab === 'logs') { loadLogs(); loadContacts(); }
     if (tab.dataset.tab === 'guide') loadGuide();
@@ -156,7 +160,12 @@ $('testConnBtn').addEventListener('click', async () => {
   box.className = 'test-result'; box.textContent = '';
   try {
     const res = await api('POST', '/api/email/test', gatherEmailConfig());
-    box.textContent = res.msg; box.className = 'test-result success';
+    const smtp = res.smtp || { ok: true, msg: res.msg };
+    const imap = res.imap || { ok: true, msg: '' };
+    const imapOk = imap.ok || imap.skipped;
+    box.className = 'test-result ' + (imapOk ? 'success' : 'warn');
+    box.innerHTML = `<div class="test-line"><span class="test-tag ok">SMTP 正常</span><span>${esc(smtp.msg)}</span></div>`
+      + (imap.msg ? `<div class="test-line"><span class="test-tag ${imap.ok ? 'ok' : 'warn'}">${imap.ok ? 'IMAP 正常' : (imap.skipped ? 'IMAP 未填' : 'IMAP 未开')}</span><span>${esc(imap.msg)}</span></div>` : '');
   } catch (e) {
     box.textContent = e.message; box.className = 'test-result error';
   }
@@ -188,9 +197,10 @@ function renderRecipients() {
     const tr = document.createElement('tr');
     const chips = Object.entries(r.vars || {})
       .map(([k, v]) => `<span class="chip">${esc(k)}=${esc(v)}</span>`).join(' ');
+    const noteHtml = r.note ? `<div class="note-pill">${esc(r.note)}</div>` : '';
     tr.innerHTML = `<td>${i + 1}</td>
       <td><input class="cell-input" data-i="${i}" data-k="company" value="${esc(r.company)}"></td>
-      <td><input class="cell-input" data-i="${i}" data-k="email" value="${esc(r.email)}"></td>
+      <td><input class="cell-input" data-i="${i}" data-k="email" value="${esc(r.email)}" placeholder="请补充邮箱">${noteHtml}</td>
       <td><input class="cell-input" data-i="${i}" data-k="subject" value="${esc(r.subject || '')}" placeholder="留空用主题模板"></td>
       <td class="chip-cell">${chips || '<span class="tip">—</span>'}</td>
       <td><button class="btn btn-secondary btn-xs" data-del="${i}">删除</button></td>`;
@@ -215,7 +225,7 @@ function renderRecipients() {
 }
 
 function saveRecipients() {
-  api('POST', '/api/recipients/save', { recipients }).catch(() => {});
+  return api('POST', '/api/recipients/save', { recipients }).catch(() => {});
 }
 
 function showParseErrors(errors, warnings) {
@@ -245,7 +255,7 @@ function applyRecipients(rows) {
     (emails.length ? emails : ['']).forEach(em => {
       incoming.push({
         seq: incoming.length + 1, company: r.company || '', email: em,
-        subject: r.subject || '', vars: r.vars || {},
+        subject: r.subject || '', vars: r.vars || {}, note: r.note || '',
       });
     });
   });
@@ -263,9 +273,11 @@ function applyRecipients(rows) {
   return { added, dup };
 }
 
-function applyParsed(res) {
+async function applyParsed(res) {
   const { added, dup } = applyRecipients(res.recipients);
   renderRecipients();
+  updateVarHint();
+  await saveRecipients();
   showParseErrors(res.errors, res.warnings);
   toast(`新增 ${added} 条${dup ? `，${dup} 条已存在跳过` : ''}，当前共 ${recipients.length} 条`,
     added ? 'success' : 'info', 4200);
@@ -281,15 +293,15 @@ excelZone.addEventListener('drop', e => {
 });
 $('excelFileInput').addEventListener('change', e => {
   if (e.target.files.length) uploadTable(e.target.files[0]);
+  e.target.value = '';
 });
 
 async function uploadTable(file) {
-  if (recipients.length && !confirm(`上传新表格会替换当前的 ${recipients.length} 条收件人，继续？`)) return;
   const fd = new FormData();
   fd.append('file', file);
   try {
     toast('解析中…', 'info', 1500);
-    applyParsed(await api('POST', '/api/template/parse', fd));
+    await applyParsed(await api('POST', '/api/template/parse', fd));
   } catch (e) { toast(e.message, 'error'); }
 }
 
@@ -297,7 +309,7 @@ $('pasteParseBtn').addEventListener('click', async () => {
   const text = $('pasteInput').value;
   if (!text.trim()) { toast('先粘贴点内容', 'error'); return; }
   try {
-    applyParsed(await api('POST', '/api/recipients/parse-text', { text }));
+    await applyParsed(await api('POST', '/api/recipients/parse-text', { text }));
   } catch (e) { toast(e.message, 'error'); }
 });
 
@@ -313,7 +325,7 @@ if (aiZone) {
     e.preventDefault(); aiZone.classList.remove('dragover');
     addFiles(e.dataTransfer.files);
   });
-  $('aiFileInput').addEventListener('change', e => addFiles(e.target.files));
+  $('aiFileInput').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
 }
 
 function addFiles(list) {
@@ -368,6 +380,8 @@ $('aiParseBtn').addEventListener('click', async () => {
     const res = await api('POST', '/api/ai/parse-files', fd);
     const { added, dup } = applyRecipients(res.recipients);
     renderRecipients();
+    updateVarHint();
+    await saveRecipients();
     const skipped = res.files_skipped || [];
     showParseErrors(skipped, res.recipients.length ? [] : ['没读出一家公司，换一份材料，或在「补充说明」里写清楚要什么']);
     $('aiParseResult').innerHTML = `<p class="tip">读了：${esc((res.files_used || []).join('、'))}`
@@ -462,6 +476,20 @@ function renderProviderCards() {
   });
 }
 
+function updateVisionHint(preset, modelName) {
+  const hintEl = $('aiVisionHint');
+  if (!hintEl) return;
+  const models = preset.models || [];
+  if (!models.length || modelName === '__custom__') {
+    hintEl.textContent = '是否支持看图取决于所选模型';
+    return;
+  }
+  const visionList = preset.vision || [];
+  hintEl.textContent = visionList.includes(modelName)
+    ? '当前模型支持看图'
+    : '当前模型仅读文字，截图请换支持看图的模型';
+}
+
 function selectProvider(name) {
   aiState.provider = name;
   const preset = (config.ai_providers || []).find(p => p.name === name) || {};
@@ -478,15 +506,23 @@ function selectProvider(name) {
     const picked = sel.value === '__custom__';
     custom.style.display = picked ? 'block' : 'none';
     if (picked) custom.focus();
+    updateVisionHint(preset, sel.value);
   };
   $('aiBaseUrlGroup').style.display = isCustom ? 'block' : 'none';
+
+  const keyInput = $('aiKeyInput');
+  if (preset.needs_key === false) {
+    keyInput.placeholder = '本地 Ollama 无需填写 Key（留空即可）';
+  } else {
+    const sameSaved = config.ai && config.ai.provider === name && config.ai.api_key;
+    keyInput.placeholder = sameSaved ? '已保存（留空则沿用）' : '粘贴 API Key';
+  }
 
   const link = $('aiDocsLink');
   if (preset.docs) { link.href = preset.docs; link.style.display = 'inline-block'; }
   else { link.style.display = 'none'; }
 
-  $('aiVisionHint').textContent = (preset.vision && preset.vision.length)
-    ? '这个模型能看图' : '这个模型看不了图，截图会被跳过';
+  updateVisionHint(preset, manual ? '__custom__' : sel.value);
   $('aiTestResult').style.display = 'none';
   renderProviderCards();
 }
@@ -705,16 +741,21 @@ $('saveUserInfoBtn').addEventListener('click', async () => {
     });
     config.user = { name: u['姓名'], school: u['学校'], major: u['专业'],
                     grade: u['年级'], phone: u['电话'], email: u['邮箱'] };
-    const hit = fillPersonalIntoText();
-    if (hit) {
-      await api('POST', '/api/config/settings', {
-        body_template: $('bodyEditor').value,
-        subject_template: $('subjectEditor').value,
-      });
-      if ($('mailPreview')) queueMailPreview();
+    let hit = 0;
+    if (bodyMode() === 'fixed') {
+      hit = fillPersonalIntoText();
+      if (hit) {
+        await api('POST', '/api/config/settings', {
+          body_template: $('bodyEditor').value,
+          subject_template: $('subjectEditor').value,
+        });
+      }
     }
+    if ($('mailPreview')) queueMailPreview();
     updateVarHint();
-    toast(hit ? `个人信息已保存，正文和主题里替换了 ${hit} 处` : '个人信息已保存', 'success', 5000);
+    toast(hit
+      ? `个人信息已保存，正文和主题里替换了 ${hit} 处`
+      : '个人信息已保存，发送时会自动填入正文和主题', 'success', 5000);
   } catch (e) { toast(e.message, 'error'); }
 });
 
@@ -738,8 +779,35 @@ $('saveBodyBtn').addEventListener('click', async () => {
 // ── 正文模式：每封不一样 / 所有邮件同一封 ──
 function bodyMode() {
   const el = document.querySelector('input[name="bodyMode"]:checked');
-  return el ? el.value : 'fixed';
+  return el ? el.value : 'vars';
 }
+
+function highlightActivePreset() {
+  const presets = config.body_presets || {};
+  const cur = ($('bodyEditor').value || '').trim();
+  document.querySelectorAll('.preset-chip').forEach(btn => {
+    const text = (presets[btn.dataset.preset] || '').trim();
+    btn.classList.toggle('active', !!text && cur === text);
+  });
+}
+
+document.addEventListener('click', e => {
+  const btn = e.target.closest && e.target.closest('.preset-chip');
+  if (!btn) return;
+  const presets = config.body_presets || {};
+  const next = presets[btn.dataset.preset];
+  if (!next) return;
+  const cur = ($('bodyEditor').value || '').trim();
+  const isKnown = !cur || Object.values(presets).some(v => v.trim() === cur)
+    || (config.default_body || '').trim() === cur;
+  if (!isKnown && !confirm(`切换到「${btn.dataset.preset}」模板会覆盖当前编辑器里的内容，继续？`)) return;
+  $('bodyEditor').value = next;
+  highlightActivePreset();
+  if ($('mailPreview')) queueMailPreview();
+  toast(`已载入「${btn.dataset.preset}」模板，改完记得点「保存正文与主题」`, 'info', 4500);
+});
+
+$('bodyEditor').addEventListener('input', highlightActivePreset);
 
 function applyBodyMode(mode, opts = {}) {
   const fixed = mode === 'fixed';
@@ -870,19 +938,17 @@ async function sendBodyChat() {
   if (!msg) return;
   if (!aiConfigured()) {
     toast('先在「收件人 → AI 输入」里接上 AI', 'error', 6000);
-    switchTab('ai'); return;
+    openAiEntry(); return;
   }
   input.value = '';
   appendChatMsg(msg, 'user');
   bodyChatHistory.push({ role: 'user', content: msg });
   const loading = appendChatMsg('思考中…', 'assistant');
   try {
-    const system = '你是求职邮件写作助手。输出可直接使用的纯文本正文，不要 Markdown，不要解释，保留 {姓名} {学校} {公司名} {岗位} 这类占位符。';
-    const res = await api('POST', '/api/ai/chat', {
-      messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: `当前正文：\n${$('bodyEditor').value}` },
-      ].concat(bodyChatHistory.slice(-8)),
+    const res = await api('POST', '/api/ai/body-chat', {
+      history: bodyChatHistory.slice(-10),
+      current_body: $('bodyEditor').value,
+      user: gatherUser(),
     });
     loading.remove();
     bodyChatHistory.push({ role: 'assistant', content: res.content });
@@ -893,6 +959,8 @@ async function sendBodyChat() {
     useBtn.textContent = '使用此正文';
     useBtn.addEventListener('click', () => {
       $('bodyEditor').value = res.content;
+      highlightActivePreset();
+      if ($('mailPreview')) queueMailPreview();
       toast('已填入编辑框，记得点「保存正文与主题」', 'success');
     });
     $('bodyChatMsgs').appendChild(useBtn);
@@ -913,6 +981,7 @@ attachZone.addEventListener('drop', e => {
 });
 $('attachFileInput').addEventListener('change', e => {
   if (e.target.files.length) uploadAttachments(e.target.files);
+  e.target.value = '';
 });
 
 async function uploadAttachments(files) {
@@ -926,7 +995,15 @@ async function uploadAttachments(files) {
     } catch (e) { toast(`${file.name}: ${e.message}`, 'error', 6000); }
   }
   await loadAttachments(uploaded);
-  if (uploaded.length) toast('附件已上传，记得在发送页勾选', 'success');
+  await saveSelectedAttachments();
+  queueMailPreview();
+  if (uploaded.length) toast('附件已上传，已在当前列表勾选', 'success');
+}
+
+function saveSelectedAttachments() {
+  const paths = selectedAttachments().map(a => a.path);
+  config.last_attachments = paths;
+  return api('POST', '/api/config/settings', { last_attachments: paths }).catch(() => {});
 }
 
 async function loadAttachments(newPaths) {
@@ -937,7 +1014,7 @@ async function loadAttachments(newPaths) {
   const chosen = new Set(config.last_attachments || []);
   attachments = (res.files || []).map(f => ({
     name: f.name, path: f.path, size: f.size,
-    on: keep.size ? keep.has(f.path) : chosen.has(f.path),
+    on: (newPaths !== false && keep.size) ? keep.has(f.path) : chosen.has(f.path),
   }));
   renderAttachments();
 }
@@ -962,6 +1039,8 @@ function renderAttachments() {
     cb.addEventListener('change', () => {
       attachments[+cb.dataset.att].on = cb.checked;
       updateSendStats();
+      saveSelectedAttachments();
+      queueMailPreview();
     });
   });
   list.querySelectorAll('[data-delatt]').forEach(btn => {
@@ -969,7 +1048,9 @@ function renderAttachments() {
       const f = attachments[+btn.dataset.delatt];
       try {
         await api('DELETE', '/api/attachments/' + encodeURIComponent(f.name));
+        config.last_attachments = (config.last_attachments || []).filter(p => p !== f.path);
         await loadAttachments(false);
+        queueMailPreview();
       } catch (e) { toast(e.message, 'error'); }
     });
   });
@@ -991,6 +1072,8 @@ async function loadPreview() {
   if (!recipients.length) {
     $('sendPreview').innerHTML = '<p class="tip">还没有收件人。先去「收件人」页导入表格。</p>';
     $('preflight').innerHTML = '';
+    if ($('previewToolbar')) $('previewToolbar').style.display = 'none';
+    refreshFirstBatch();
     return;
   }
   $('sendPreview').innerHTML = '<p class="tip">渲染中…</p>';
@@ -1000,15 +1083,38 @@ async function loadPreview() {
       body: $('bodyEditor').value,
       subject: $('subjectEditor').value,
       user: gatherUser(),
-      limit: 3,
+      body_mode: bodyMode(),
+      limit: PREVIEW_LIMIT,
+      offset: previewOffset,
+      only_issues: previewOnlyIssues,
     });
+    previewOffset = lastPreview.offset || 0;
     renderPreflight(lastPreview);
     renderPreviewCards(lastPreview);
     if (lastPreview.today) $('todaySent').textContent = lastPreview.today.sent;
+    refreshFirstBatch();
   } catch (e) {
     $('sendPreview').innerHTML = `<p class="tip">预览失败：${esc(e.message)}</p>`;
   }
 }
+
+$('previewPrevBtn').addEventListener('click', () => {
+  previewOffset = Math.max(0, previewOffset - PREVIEW_LIMIT);
+  loadPreview();
+});
+$('previewNextBtn').addEventListener('click', () => {
+  if (!lastPreview) return;
+  const maxTotal = lastPreview.filtered_total ?? lastPreview.total;
+  if (previewOffset + PREVIEW_LIMIT < maxTotal) {
+    previewOffset += PREVIEW_LIMIT;
+    loadPreview();
+  }
+});
+$('previewOnlyIssues').addEventListener('change', e => {
+  previewOnlyIssues = e.target.checked;
+  previewOffset = 0;
+  loadPreview();
+});
 
 function renderPreflight(p) {
   const box = $('preflight');
@@ -1074,15 +1180,38 @@ function renderPreflight(p) {
 }
 
 function renderPreviewCards(p) {
-  const cards = p.items.map(it => `
-    <div class="preview-card${it.error ? ' preview-bad' : ''}">
-      <div class="preview-subject">${esc(it.subject || '(无主题)')}</div>
-      <div class="preview-to">${esc(it.company || '—')} &lt;${esc(it.email)}&gt;</div>
-      ${it.error ? `<div class="preview-error">这行不会发出去：${esc(it.error)}</div>` : ''}
-      <div class="preview-body">${esc(it.body)}</div>
-    </div>`).join('');
-  $('sendPreview').innerHTML = cards +
-    (p.total > p.items.length ? `<p class="tip">仅预览前 ${p.items.length} 封，共 ${p.total} 封。</p>` : '');
+  const tb = $('previewToolbar');
+  const filteredTotal = p.filtered_total != null ? p.filtered_total : p.total;
+  if (tb) {
+    tb.style.display = p.total ? 'flex' : 'none';
+    const start = filteredTotal ? (p.offset || 0) + 1 : 0;
+    const end = filteredTotal ? Math.min(filteredTotal, (p.offset || 0) + p.items.length) : 0;
+    $('previewRange').textContent = filteredTotal
+      ? `正在预览第 ${start}${end > start ? '–' + end : ''} 封 / 共 ${filteredTotal} 封${previewOnlyIssues ? '（仅问题行）' : ''}`
+      : '没有异常行，全部收件人看起来正常';
+    $('previewIssuesLabel').textContent = `只看有问题 (${p.issue_count || 0})`;
+    $('previewPrevBtn').disabled = (p.offset || 0) <= 0;
+    $('previewNextBtn').disabled = (p.offset || 0) + p.items.length >= filteredTotal;
+  }
+  if (!p.items.length) {
+    $('sendPreview').innerHTML = '<p class="tip">这一筛选条件下没有待显示的预览卡片。</p>';
+    return;
+  }
+  const cards = p.items.map(it => {
+    const tags = [
+      `<span class="preview-idx">#${it.index || it.seq || ''}</span>`,
+      it.already_sent ? '<span class="preview-tag sent">此前已投</span>' : '',
+      it.is_dead ? '<span class="preview-tag dead">历史退信</span>' : '',
+    ].filter(Boolean).join('');
+    return `
+      <div class="preview-card${it.error || it.is_dead ? ' preview-bad' : ''}">
+        <div class="preview-subject">${esc(it.subject || '(无主题)')}</div>
+        <div class="preview-to">${tags}<span>${esc(it.company || '—')} &lt;${esc(it.email)}&gt;</span></div>
+        ${it.error ? `<div class="preview-error">这行不会发出去：${esc(it.error)}</div>` : ''}
+        <div class="preview-body">${esc(it.body)}</div>
+      </div>`;
+  }).join('');
+  $('sendPreview').innerHTML = cards;
 }
 
 $('rateInput').addEventListener('change', updateSendStats);
@@ -1107,6 +1236,7 @@ $('testBtn').addEventListener('click', async () => {
   try {
     const res = await api('POST', '/api/send/test', {
       recipients, body: $('bodyEditor').value, subject: $('subjectEditor').value,
+      body_mode: bodyMode(),
       user: gatherUser(), attachments: selectedAttachments().map(a => a.path),
     });
     toast(res.msg, 'success', 6000);
@@ -1115,9 +1245,17 @@ $('testBtn').addEventListener('click', async () => {
 });
 
 // ── 发送 ──
+function expectedSendCount() {
+  const skip = $('skipSent') && $('skipSent').checked;
+  const contactedCount = (lastPreview && lastPreview.already_contacted_count) || 0;
+  return skip ? Math.max(0, recipients.length - contactedCount) : recipients.length;
+}
+
 $('draftBtn').addEventListener('click', () => {
   if (!guardSend()) return;
-  if (!confirm(`把 ${sendList().length} 封邮件存进草稿箱？（不会直接发出）`)) return;
+  const count = expectedSendCount();
+  if (!count) { toast('没有需要处理的收件人', 'error'); return; }
+  if (!confirm(`把 ${count} 封邮件存进草稿箱？（不会直接发出）`)) return;
   startSending('draft');
 });
 
@@ -1138,25 +1276,14 @@ $('warningConfirm').addEventListener('click', () => {
 });
 
 // ── 先发第一封 ──
-function sentSetFromLogs(logs) {
-  return new Set((logs || [])
-    .filter(e => e.success && e.status === 'sent')
-    .map(e => String(e.email || '').toLowerCase()));
-}
-
 let firstBatchSent = 0;
 
-async function refreshFirstBatch() {
+function refreshFirstBatch() {
   const box = $('firstBatchBox');
   if (!box) return;
   if (recipients.length < 2) { box.style.display = 'none'; return; }
   box.style.display = 'block';
-  let sent = 0;
-  try {
-    const logs = await api('GET', '/api/logs');
-    const done = sentSetFromLogs(Array.isArray(logs) ? logs : (logs.logs || []));
-    sent = recipients.filter(r => done.has(String(r.email).toLowerCase())).length;
-  } catch (e) { /* 读不到日志就按没发过处理 */ }
+  const sent = (lastPreview && lastPreview.already_contacted_count) || 0;
   firstBatchSent = sent;
   const rest = Math.max(0, recipients.length - sent);
   $('firstSendBtn').style.display = sent ? 'none' : '';
@@ -1168,11 +1295,41 @@ async function refreshFirstBatch() {
     : `共 ${recipients.length} 封 · 一封都还没发`;
 }
 
-$('firstSendBtn').addEventListener('click', () => {
+$('firstSendBtn').addEventListener('click', async () => {
   if (!guardSend()) return;
-  const list = sendList();
-  if (!list.length) { toast('没有需要发的收件人', 'error'); return; }
-  startSending('send', { list, limit: 1, skipSent: true });
+  const firstPreview = (lastPreview && lastPreview.items && lastPreview.items[0]) || null;
+  const firstRec = firstPreview || recipients[0];
+  if (!firstRec) { toast('没有需要发的收件人', 'error'); return; }
+  const atts = selectedAttachments();
+  const attText = atts.length ? atts.map(a => a.name).join('、') : '未勾选附件';
+  $('firstSendDetail').innerHTML = `
+    <div class="fc-row"><span class="fc-k">收件人</span><span class="fc-v">${esc(firstRec.company || '—')} &lt;${esc(firstRec.email)}&gt;</span></div>
+    <div class="fc-row"><span class="fc-k">主题</span><span class="fc-v"><strong>${esc(firstRec.subject || $('subjectEditor').value || '(无主题)')}</strong></span></div>
+    <div class="fc-row"><span class="fc-k">附件</span><span class="fc-v">${esc(attText)}</span></div>`;
+
+  const warns = [];
+  if (!atts.length) warns.push(['error', '当前没有勾选任何简历附件。']);
+  if (firstPreview && firstPreview.error) warns.push(['error', `第 1 行邮箱有问题：${firstPreview.error}`]);
+  if (lastPreview && lastPreview.unknown_variables && lastPreview.unknown_variables.length) {
+    warns.push(['error', `存在未识别变量：${lastPreview.unknown_variables.map(v => '{' + v + '}').join(' ')}`]);
+  }
+  if (lastPreview && lastPreview.empty_variables && lastPreview.empty_variables.length) {
+    warns.push(['error', `存在空变量：${lastPreview.empty_variables.map(v => '{' + v + '}').join(' ')}`]);
+  }
+  if (bodyMode() === 'fixed' && /\{[^{}\n]{1,24}\}/.test($('bodyEditor').value || '')) {
+    warns.push(['warn', '当前是「所有邮件同一封」模式，正文里的花括号不会替换。']);
+  }
+  $('firstSendWarn').innerHTML = warns.map(([k, t]) =>
+    `<div class="pre-line ${k === 'error' ? 'pre-error' : 'pre-warn'}">${esc(t)}</div>`).join('');
+  $('firstSendOverlay').style.display = 'flex';
+});
+
+$('firstConfirmCancel').addEventListener('click', () => {
+  $('firstSendOverlay').style.display = 'none';
+});
+$('firstConfirmOk').addEventListener('click', () => {
+  $('firstSendOverlay').style.display = 'none';
+  startSending('send', { limit: 1, skipSent: true });
 });
 
 $('restSendBtn').addEventListener('click', () => {
@@ -1189,16 +1346,12 @@ function guardSend() {
   return true;
 }
 
-function sendList() {
-  const skip = $('skipSent') && $('skipSent').checked;
-  const contacted = new Set((lastPreview && lastPreview.already_contacted || []).map(x => x.email));
-  const list = skip ? recipients.filter(r => !contacted.has(String(r.email).toLowerCase())) : recipients.slice();
-  return list;
-}
-
 async function startSending(mode, opts = {}) {
-  const list = opts.list || sendList();
+  const list = opts.list || recipients.slice();
   if (!list.length) { toast('没有需要发的收件人', 'error'); return; }
+  const skipSent = opts.skipSent !== undefined
+    ? !!opts.skipSent
+    : !!($('skipSent') && $('skipSent').checked);
   $('draftBtn').disabled = true;
   $('sendBtn').disabled = true;
   $('testBtn').disabled = true;
@@ -1221,7 +1374,7 @@ async function startSending(mode, opts = {}) {
       cc_self: $('ccSelf').checked,
       include_dead: !!($('includeDead') && $('includeDead').checked),
       body_mode: bodyMode(),
-      skip_sent: !!opts.skipSent,
+      skip_sent: skipSent,
       limit: opts.limit || 0,
     });
     currentJob = res.job_id;
@@ -1354,13 +1507,14 @@ async function loadEvents() {
 }
 
 
-$('refreshLogsBtn').addEventListener('click', loadLogs);
+$('refreshLogsBtn').addEventListener('click', () => { loadLogs(); loadContacts(); });
 $('exportLogsBtn').addEventListener('click', () => download('/api/report/export'));
 $('clearLogsBtn').addEventListener('click', async () => {
-  if (!confirm('清空所有发送日志？导出过就别清了。')) return;
+  if (!confirm('清空所有投递记录、发送日志及退信/回复状态？导出过就别清了。')) return;
   await api('DELETE', '/api/logs');
   loadLogs();
-  toast('日志已清空', 'success');
+  loadContacts();
+  toast('投递记录和日志已清空', 'success');
 });
 
 // ── 投递记录 / 收件箱扫描 ──
@@ -1375,14 +1529,17 @@ async function loadContacts() {
   try { data = await api('GET', '/api/contacts'); } catch (e) { return; }
   $('statSent').textContent = data.counts.sent || 0;
   $('statReplied').textContent = data.counts.replied || 0;
+  if ($('statAutoReplied')) $('statAutoReplied').textContent = data.counts.auto_replied || 0;
   $('statBounced').textContent = data.counts.bounced || 0;
 
   const tbody = $('contactTable').querySelector('tbody');
   const rows = (data.contacts || []).map(c => {
     const label = c.status === 'replied' ? '已回复'
+      : c.status === 'auto_replied' ? '自动回执'
       : c.status === 'bounced' ? '退信' : '已投递';
     const color = c.status === 'bounced' ? '#b3261e'
-      : c.status === 'replied' ? '#2e7d32' : '#5a6b80';
+      : c.status === 'replied' ? '#2e7d32'
+      : c.status === 'auto_replied' ? '#2563eb' : '#5a6b80';
     return `<tr><td>${esc(c.company || '—')}</td><td>${esc(c.email)}</td>
       <td>${esc(fmtTime(c.sent_at))}</td>
       <td><span class="status-dot ${esc(c.status || 'sent')}"></span>${label}</td>
@@ -1397,15 +1554,16 @@ async function loadContacts() {
 
 $('scanBtn').addEventListener('click', async () => {
   const btn = $('scanBtn');
-  btn.disabled = true; btn.textContent = '扫描中…（大邮箱要十几秒）';
+  btn.disabled = true; btn.textContent = '扫描中…（大邮箱要几秒）';
   try {
     const res = await api('POST', '/api/inbox/scan', { days: 14 });
     await loadContacts();
     const bits = [`扫描 ${res.scanned} 封`];
     if (res.new_bounced) bits.push(`新增退信 ${res.new_bounced}`);
-    if (res.new_replied) bits.push(`新增回复 ${res.new_replied}`);
-    if (!res.new_bounced && !res.new_replied) bits.push('没有新的退信或回复');
-    toast(bits.join('，'), res.new_bounced || res.new_replied ? 'success' : 'info', 6000);
+    if (res.new_replied) bits.push(`新增真人回复 ${res.new_replied}`);
+    if (res.new_auto_replied) bits.push(`新增自动回执 ${res.new_auto_replied}`);
+    if (!res.new_bounced && !res.new_replied && !res.new_auto_replied) bits.push('没有新的退信或回复');
+    toast(bits.join('，'), res.new_bounced || res.new_replied || res.new_auto_replied ? 'success' : 'info', 6000);
   } catch (e) {
     toast(e.message, 'error', 8000);
   }
@@ -1449,11 +1607,15 @@ $('demoBtn').addEventListener('click', async () => {
   try {
     const res = await api('POST', '/api/demo/load', {});
     config = await api('GET', '/api/config');
-    applyRecipients(res.recipients);
+    recipients = (config.last_recipients || res.recipients || []).map((r, i) => ({
+      seq: i + 1, company: r.company || '', email: r.email || '',
+      subject: r.subject || '', vars: r.vars || {}, note: r.note || '',
+    }));
     renderRecipients();
     updateVarHint();
     $('bodyEditor').value = config.body_template || '';
     $('subjectEditor').value = config.subject_template || '';
+    highlightActivePreset();
     const u = config.user || {};
     $('userName').value = u.name || '';
     $('userSchool').value = u.school || '';
@@ -1470,6 +1632,7 @@ $('demoBtn').addEventListener('click', async () => {
 
 $('dryBtn').addEventListener('click', () => {
   if (!recipients.length) { toast('先载入示例数据，或去「收件人」页导入你的表格', 'error'); return; }
+  switchTab('send');
   startSending('dry');
 });
 
@@ -1519,7 +1682,8 @@ async function init() {
 
   $('bodyEditor').value = config.body_template || '';
   $('subjectEditor').value = config.subject_template || '';
-  applyBodyMode(config.body_mode || 'fixed', { silent: true });
+  applyBodyMode(config.body_mode || 'vars', { silent: true });
+  highlightActivePreset();
   $('rateInput').value = config.send_rate || 20;
   $('dailyLimitInput').value = config.daily_limit || 0;
   $('dailyInfo').textContent = config.daily_limit || '不限';
@@ -1528,14 +1692,19 @@ async function init() {
 
   recipients = (config.last_recipients || []).map(r => ({
     seq: r.seq, company: r.company || '', email: r.email || '',
-    subject: r.subject || '', vars: r.vars || {},
+    subject: r.subject || '', vars: r.vars || {}, note: r.note || '',
   }));
   renderRecipients();
   updateVarHint();
   await loadAttachments(false);
 
   const guide = await loadGuide();
-  if (guide && guide.first_run && !recipients.length) switchTab('guide');
+  const hashTab = (location.hash || '').replace('#', '');
+  if (hashTab && document.querySelector(`.tab[data-tab="${hashTab}"]`)) {
+    switchTab(hashTab);
+  } else if (guide && guide.first_run && !recipients.length) {
+    switchTab('guide');
+  }
 
   if (config.running_job) {
     currentJob = config.running_job;

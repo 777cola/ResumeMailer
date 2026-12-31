@@ -44,32 +44,24 @@ def active_job_id():
 
 
 def get_job(job_id: str):
-    job = _JOBS.get(job_id)
-    return _snapshot(job) if job else None
+    with _LOCK:
+        job = _JOBS.get(job_id)
+        return _snapshot(job) if job else None
 
 
 def cancel_job(job_id: str) -> bool:
-    job = _JOBS.get(job_id)
-    if not job or job["status"] != "running":
-        return False
-    job["cancel"].set()
-    return True
+    with _LOCK:
+        job = _JOBS.get(job_id)
+        if not job or job["status"] != "running":
+            return False
+        job["cancel"].set()
+        return True
 
 
 def _run(job: dict, cfg_email, recipients, body, subject_template, attachments,
          rate, user_info, daily_limit, cc_self, fixed_body=False):
-    logs = []
-
     def on_result(r):
-        if r["status"] in ("sent", "draft", "dry"):
-            job["success"] += 1
-        elif r["status"] == "skipped":
-            job["skipped"] += 1
-        else:
-            job["failed"] += 1
-        job["done"] += 1
-        job["results"].append(r)
-        logs.append({
+        entry = {
             "time": _now_iso(),
             "company": r.get("company", ""),
             "email": r.get("email", ""),
@@ -80,7 +72,19 @@ def _run(job: dict, cfg_email, recipients, body, subject_template, attachments,
             "error": r.get("error", ""),
             "mode": job["mode"],
             "job": job["id"],
-        })
+        }
+        with _LOCK:
+            if r["status"] in ("sent", "draft", "dry"):
+                job["success"] += 1
+            elif r["status"] == "skipped":
+                job["skipped"] += 1
+            else:
+                job["failed"] += 1
+            job["done"] += 1
+            job["results"].append(r)
+        # 每发完一封立即原子落盘，中途崩溃或关掉窗口重启也不会丢进度、不会重发
+        if job["mode"] != "dry":
+            append_logs([entry])
 
     try:
         out = send_batch(
@@ -99,17 +103,17 @@ def _run(job: dict, cfg_email, recipients, body, subject_template, attachments,
             cancel=job["cancel"],
             fixed_body=fixed_body,
         )
-        job["stopped"] = out.get("stopped") or ""
-        job["draft_box"] = out.get("draft_box") or ""
-        job["status"] = "cancelled" if job["cancel"].is_set() else "done"
-    except Exception as e:
-        job["status"] = "error"
-        job["error"] = str(e)[:500]
-    finally:
-        if job["mode"] != "dry":
-            append_logs(logs)
-        job["finished_at"] = _now_iso()
         with _LOCK:
+            job["stopped"] = out.get("stopped") or ""
+            job["draft_box"] = out.get("draft_box") or ""
+            job["status"] = "cancelled" if job["cancel"].is_set() else "done"
+    except Exception as e:
+        with _LOCK:
+            job["status"] = "error"
+            job["error"] = str(e)[:500]
+    finally:
+        with _LOCK:
+            job["finished_at"] = _now_iso()
             if _ACTIVE["id"] == job["id"]:
                 _ACTIVE["id"] = None
 

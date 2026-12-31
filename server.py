@@ -1,5 +1,6 @@
 """ResumeMailer FastAPI 服务端"""
 import base64
+import hmac
 import io
 import os
 import re
@@ -7,7 +8,7 @@ import tempfile
 import uuid
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 import openpyxl
 import uvicorn
@@ -17,16 +18,17 @@ from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from config import (EMAIL_PRESETS, load_config, save_config, EmailConfig, ATTACH_DIR,
-                    LOG_FILE, sent_today, already_contacted, load_log,
+from config import (EMAIL_PRESETS, BODY_PRESETS, load_config, save_config, EmailConfig,
+                    ATTACH_DIR, LOG_FILE, sent_today, already_contacted, load_log,
                     DEFAULT_BODY_TEMPLATE, DEFAULT_SUBJECT_TEMPLATE, factory_reset,
-                    load_events, add_event)
+                    load_events, add_event, ai_needs_api_key)
 from engine.excel_parser import generate_template, parse_workbook, parse_tsv
 from engine.file_reader import file_kind, mime_of, read_text
 from engine.ai_filler import (ai_chat, ai_fill_template, ai_extract_images,
                              ai_extract_files, ai_parse_resume, load_soul,
-                             ai_generate_body, get_available_providers, ai_test)
-from engine.sender import check_address, send_batch, send_test
+                             ai_generate_body, ai_body_chat, get_available_providers, ai_test)
+from engine.sender import (check_address, send_batch, send_test,
+                           test_connection, test_connection_detail)
 from engine.bounce import scan_inbox
 from engine import delivery
 from engine.render import (render_email, unknown_placeholders, collect_vars,
@@ -78,16 +80,48 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 # 公开部署时可设访问口令，避免别人读到你的配置 / 用你的实例发信
 ACCESS_TOKEN = os.environ.get("RESUMEMAILER_TOKEN", "").strip()
 MAX_ATTACH_MB = 25
+_LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]", "::1"}
+
+
+def _same_origin(header_url: str, req_host: str) -> bool:
+    """校验 Origin/Referer 与当前请求 Host 同源，拦截外部网页跨站打本地接口"""
+    try:
+        parsed = urlparse(header_url)
+        if parsed.scheme not in ("http", "https") or not parsed.hostname:
+            return False
+        req = urlparse(f"http://{req_host}")
+        h_host = parsed.hostname.lower()
+        r_host = (req.hostname or "").lower()
+        if not r_host:
+            return False
+        h_port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        r_port = req.port or (443 if parsed.scheme == "https" else 80)
+        if h_host == r_host and h_port == r_port:
+            return True
+        return h_host in _LOCAL_HOSTS and r_host in _LOCAL_HOSTS and h_port == r_port
+    except Exception:
+        return False
 
 
 @app.middleware("http")
 async def guard(request: Request, call_next):
-    if ACCESS_TOKEN and request.url.path.startswith("/api"):
-        provided = request.headers.get("x-token") or request.query_params.get("token")
-        if provided != ACCESS_TOKEN:
-            return JSONResponse(status_code=401,
-                                content={"ok": False, "need_token": True,
-                                         "error": "需要访问口令（RESUMEMAILER_TOKEN）"})
+    if request.url.path.startswith("/api"):
+        host = request.headers.get("host", "")
+        origin = request.headers.get("origin")
+        if origin and not _same_origin(origin, host):
+            return JSONResponse(status_code=403,
+                                content={"ok": False, "error": "拒绝跨站请求（Origin 不匹配）"})
+        if not origin and request.method in ("POST", "PUT", "DELETE", "PATCH"):
+            referer = request.headers.get("referer")
+            if referer and not _same_origin(referer, host):
+                return JSONResponse(status_code=403,
+                                    content={"ok": False, "error": "拒绝跨站请求（Referer 不匹配）"})
+        if ACCESS_TOKEN:
+            provided = request.headers.get("x-token") or request.query_params.get("token") or ""
+            if not hmac.compare_digest(str(provided), ACCESS_TOKEN):
+                return JSONResponse(status_code=401,
+                                    content={"ok": False, "need_token": True,
+                                             "error": "需要访问口令（RESUMEMAILER_TOKEN）"})
     return await call_next(request)
 
 
@@ -228,7 +262,9 @@ def _config_payload() -> dict:
             "api_key": bool(cfg.ai.api_key),
             "model": cfg.ai.model,
             "base_url": cfg.ai.base_url,
-            "configured": bool(cfg.ai.provider and cfg.ai.api_key and cfg.ai.model),
+            "needs_key": ai_needs_api_key(cfg.ai.provider),
+            "configured": bool(cfg.ai.provider and cfg.ai.model
+                               and (cfg.ai.api_key or not ai_needs_api_key(cfg.ai.provider))),
         },
         "user": {
             "name": cfg.user.name, "school": cfg.user.school, "major": cfg.user.major,
@@ -237,6 +273,7 @@ def _config_payload() -> dict:
         "body_template": cfg.body_template,
         "body_mode": cfg.body_mode,
         "default_body": DEFAULT_BODY_TEMPLATE,
+        "body_presets": BODY_PRESETS,
         "subject_template": cfg.subject_template,
         "send_rate": cfg.send_rate,
         "daily_limit": cfg.daily_limit,
@@ -310,6 +347,8 @@ def save_settings(data: dict):
             pass
     if "cc_self" in data:
         cfg.cc_self = bool(data["cc_self"])
+    if "last_attachments" in data and isinstance(data["last_attachments"], list):
+        cfg.last_attachments = [_safe_attachment(p) for p in data["last_attachments"]]
     save_config(cfg)
     return {"ok": True}
 
@@ -341,9 +380,8 @@ def test_email(data: dict):
     if not ecfg.email or not ecfg.auth_code:
         return JSONResponse(status_code=400,
                             content={"ok": False, "msg": "邮箱地址或授权码为空"})
-    ok, msg = test_connection(ecfg)
-    return {"ok": ok, "msg": msg} if ok else JSONResponse(
-        status_code=400, content={"ok": False, "msg": msg})
+    detail = test_connection_detail(ecfg)
+    return detail if detail["ok"] else JSONResponse(status_code=400, content=detail)
 
 
 # ── 模板 / 解析 ──
@@ -371,8 +409,6 @@ async def parse_excel(file: UploadFile = File(...)):
         raise HTTPException(400, "文件超过 10MB，请确认是不是选错了文件")
     result = parse_workbook(content, file.filename or "")
     recipients = [r.to_dict() for r in result.recipients]
-    if recipients:
-        _store_recipients(recipients)
     return {"recipients": recipients, "errors": result.errors,
             "warnings": result.warnings, "total": len(recipients),
             "variables": collect_vars(recipients)}
@@ -382,8 +418,6 @@ async def parse_excel(file: UploadFile = File(...)):
 def parse_text(data: dict):
     result = parse_tsv(data.get("text", ""))
     recipients = [r.to_dict() for r in result.recipients]
-    if recipients:
-        _store_recipients(recipients)
     return {"recipients": recipients, "errors": result.errors,
             "warnings": result.warnings, "total": len(recipients),
             "variables": collect_vars(recipients)}
@@ -414,18 +448,9 @@ def preview(data: dict):
         "年级": cfg.user.grade, "电话": cfg.user.phone, "邮箱": cfg.user.email,
     }
     limit = max(1, min(50, int(data.get("limit") or 5)))
-
-    items = []
+    offset = max(0, int(data.get("offset") or 0))
+    only_issues = bool(data.get("only_issues"))
     fixed_body = (data.get("body_mode") or cfg.body_mode) == "fixed"
-    for r in recipients[:limit]:
-        rendered = render_email(r, user, body, subject, render_body=not fixed_body)
-        items.append({
-            "seq": r.get("seq"), "company": r.get("company", ""),
-            "email": r.get("email", ""), "subject": rendered["subject"],
-            "body": rendered["body"], "html": rendered["html"],
-            "vars": r.get("vars") or {},
-            "error": check_address(r.get("email", "")),
-        })
 
     invalid = [{"company": r.get("company", ""), "email": r.get("email", ""),
                 "reason": check_address(r.get("email", ""))}
@@ -433,23 +458,33 @@ def preview(data: dict):
 
     unknown = set()
     empty = set()
-    for r in recipients:
+    issue_indices = set()
+    for idx, r in enumerate(recipients):
         ctx = build_context(r, user)
         own_subject = (r.get("subject") or "") or (subject or "")
-        unknown |= set(unknown_placeholders(own_subject, ctx))
-        unknown |= set(unknown_placeholders(body or "", ctx))
-        for name in set(re.findall(r"\{([^{}\r\n]{1,24})\}", own_subject + (body or ""))):
+        check_text = own_subject if fixed_body else (own_subject + "\n" + (body or ""))
+        u_sub = set(unknown_placeholders(own_subject, ctx))
+        u_body = set() if fixed_body else set(unknown_placeholders(body or "", ctx))
+        unknown |= u_sub | u_body
+        row_empty = set()
+        for name in set(re.findall(r"\{([^{}\r\n]{1,24})\}", check_text)):
             if name in ctx and not str(ctx[name]).strip():
                 empty.add(name)
+                row_empty.add(name)
+        addr_err = check_address(r.get("email", ""))
+        if addr_err or u_sub or u_body or row_empty:
+            issue_indices.add(idx)
 
     dead = delivery.dead_emails()
     dead_hits, seen_dead = [], set()
-    for r in recipients:
+    for idx, r in enumerate(recipients):
         addr = str(r.get("email", "")).lower()
         if addr in dead and addr not in seen_dead:
             seen_dead.add(addr)
             dead_hits.append({"email": addr, "company": r.get("company", ""),
                               "reason": dead[addr]})
+        if addr in dead:
+            issue_indices.add(idx)
 
     contacted = already_contacted()
     dup_in_batch, contacted_hits, seen = [], [], set()
@@ -462,9 +497,35 @@ def preview(data: dict):
             contacted_hits.append({"email": addr, "company": r.get("company", ""),
                                    "last": contacted[addr]})
 
+    pool = [(idx, r) for idx, r in enumerate(recipients)
+            if (not only_issues or idx in issue_indices)]
+    filtered_total = len(pool)
+    if offset >= filtered_total and filtered_total > 0:
+        offset = max(0, ((filtered_total - 1) // limit) * limit)
+
+    items = []
+    for idx, r in pool[offset:offset + limit]:
+        rendered = render_email(r, user, body, subject, render_body=not fixed_body)
+        addr = str(r.get("email", "")).lower()
+        items.append({
+            "index": idx + 1,
+            "seq": r.get("seq"), "company": r.get("company", ""),
+            "email": r.get("email", ""), "subject": rendered["subject"],
+            "body": rendered["body"], "html": rendered["html"],
+            "vars": r.get("vars") or {},
+            "note": r.get("note", ""),
+            "error": check_address(r.get("email", "")),
+            "is_dead": addr in dead,
+            "already_sent": addr in contacted,
+        })
+
     return {
         "items": items,
         "total": len(recipients),
+        "filtered_total": filtered_total,
+        "issue_count": len(issue_indices),
+        "offset": offset,
+        "limit": limit,
         "unknown_variables": sorted(unknown),
         "empty_variables": sorted(empty),
         "missing_company": [r.get("email") for r in recipients if not r.get("company")],
@@ -489,8 +550,8 @@ def _ai_params(data: dict):
     model = data.get("model") or cfg.ai.model
     key = data.get("api_key") or cfg.ai.api_key
     base_url = data.get("base_url") or cfg.ai.base_url
-    if not provider or not key or not model:
-        raise HTTPException(400, "还没配 AI：在「收件人 → AI 输入」里选一个提供商、粘贴 Key 就能用")
+    if not provider or not model or (ai_needs_api_key(provider) and not key):
+        raise HTTPException(400, "还没配 AI：在「收件人 → AI 输入」里选一个提供商、填写模型即可（云端模型需粘贴 Key）")
     if provider == "自定义（OpenAI 兼容）" and not base_url:
         raise HTTPException(400, "自定义提供商需要填 Base URL（形如 https://xxx/v1）")
     return provider, key, model, base_url
@@ -505,7 +566,7 @@ def ai_test_endpoint(data: dict):
     base_url = data.get("base_url") or cfg.ai.base_url
     if not provider or not model:
         raise HTTPException(400, "先选提供商和模型")
-    if not key:
+    if ai_needs_api_key(provider) and not key:
         raise HTTPException(400, "先粘贴 API Key")
     try:
         out = ai_test(provider, key, model, base_url=base_url)
@@ -527,6 +588,29 @@ def ai_chat_endpoint(data: dict):
         return JSONResponse(status_code=400, content={"ok": False, "error": str(e)})
 
 
+@app.post("/api/ai/body-chat")
+def ai_body_chat_endpoint(data: dict):
+    """正文改写多轮对话：始终加载 prompts/body_soul.md 与当前个人信息"""
+    provider, key, model, base_url = _ai_params(data)
+    history = data.get("history") or data.get("messages") or []
+    if not history:
+        raise HTTPException(400, "消息不能为空")
+    cfg = load_config()
+    user = data.get("user") or {
+        "姓名": cfg.user.name, "学校": cfg.user.school,
+        "专业": cfg.user.major, "年级": cfg.user.grade,
+    }
+    try:
+        content = ai_body_chat(
+            provider, key, model, history,
+            current_body=data.get("current_body", cfg.body_template),
+            user=user, base_url=base_url,
+        )
+        return {"ok": True, "content": content}
+    except Exception as e:
+        return JSONResponse(status_code=400, content={"ok": False, "error": str(e)})
+
+
 @app.post("/api/ai/fill-template")
 def ai_fill(data: dict):
     provider, key, model, base_url = _ai_params(data)
@@ -543,9 +627,8 @@ def ai_fill(data: dict):
                 "email": r.get("email", ""),
                 "subject": r.get("subject", ""),
                 "vars": r.get("vars") or {},
+                "note": r.get("note", ""),
             })
-        if recipients:
-            _store_recipients(recipients)
         return {"ok": True, "recipients": recipients,
                 "variables": collect_vars(recipients)}
     except Exception as e:
@@ -555,15 +638,16 @@ def ai_fill(data: dict):
 @app.post("/api/ai/parse-files")
 async def ai_parse_files(files: list[UploadFile] = File(...),
                          provider: str = Form(""), model: str = Form(""),
-                         api_key: str = Form(""), hint: str = Form("")):
+                         api_key: str = Form(""), base_url: str = Form(""),
+                         hint: str = Form("")):
     """任何格式的材料（截图/PDF/Word/Excel/文本）→ 收件人名单"""
     cfg = load_config()
     provider = provider or cfg.ai.provider
     model = model or cfg.ai.model
     key = api_key or cfg.ai.api_key
-    base_url = cfg.ai.base_url
-    if not provider or not model or not key:
-        raise HTTPException(400, "先在这个页面的「1. 接上 AI」里选一个提供商、粘贴 API Key")
+    base_url = base_url or cfg.ai.base_url
+    if not provider or not model or (ai_needs_api_key(provider) and not key):
+        raise HTTPException(400, "先在这个页面的「1. 接上 AI」里选一个提供商、填写模型即可（云端模型需粘贴 API Key）")
 
     blocks, used, skipped = [], [], []
     for f in files[:6]:
@@ -627,8 +711,8 @@ def ai_resume_fill(data: dict):
     model = data.get("model") or cfg.ai.model
     key = data.get("api_key") or cfg.ai.api_key
     base_url = data.get("base_url") or cfg.ai.base_url
-    if not provider or not model or not key:
-        raise HTTPException(400, "还没配 AI：在「收件人 → AI 输入」里选提供商、粘贴 Key 后就能自动读简历")
+    if not provider or not model or (ai_needs_api_key(provider) and not key):
+        raise HTTPException(400, "还没配 AI：在「收件人 → AI 输入」里选提供商、填模型后就能自动读简历")
 
     path = data.get("filename") or ""
     if not path:
@@ -665,15 +749,16 @@ def ai_soul(name: str = "recipient"):
 @app.post("/api/ai/parse-images")
 async def ai_parse_images(files: list[UploadFile] = File(...),
                           provider: str = Form(""), model: str = Form(""),
-                          api_key: str = Form(""), hint: str = Form("")):
+                          api_key: str = Form(""), base_url: str = Form(""),
+                          hint: str = Form("")):
     """上传截图/照片，AI 提取公司、邮箱、岗位"""
     cfg = load_config()
     provider = provider or cfg.ai.provider
     model = model or cfg.ai.model
     key = api_key or cfg.ai.api_key
-    base_url = cfg.ai.base_url
-    if not provider or not model or not key:
-        raise HTTPException(400, "先选一个支持看图的模型并填 API Key（GPT-4o / Claude / qwen-vl-max / glm-4v-plus）")
+    base_url = base_url or cfg.ai.base_url
+    if not provider or not model or (ai_needs_api_key(provider) and not key):
+        raise HTTPException(400, "先选一个支持看图的模型并完成配置")
 
     images = []
     for f in files[:6]:
@@ -692,9 +777,8 @@ async def ai_parse_images(files: list[UploadFile] = File(...),
                                  base_url=base_url)
         recipients = [{"seq": i + 1, "company": r.get("company", ""),
                        "email": r.get("email", ""), "subject": r.get("subject", ""),
-                       "vars": r.get("vars") or {}} for i, r in enumerate(rows)]
-        if recipients:
-            _store_recipients(recipients)
+                       "vars": r.get("vars") or {}, "note": r.get("note", "")}
+                      for i, r in enumerate(rows)]
         return {"ok": True, "recipients": recipients,
                 "variables": collect_vars(recipients)}
     except Exception as e:
@@ -877,8 +961,13 @@ def slice_batch(recipients, skip_sent=False, limit=0, logs=None):
     sent_before = 0
     if skip_sent:
         src = load_log() if logs is None else logs
-        done = {str(e.get("email", "")).lower() for e in src
-                if e.get("success") and e.get("status") == "sent"}
+        done = {
+            str(e.get("email", "")).lower() for e in src
+            if e.get("success")
+            and e.get("mode") not in ("draft", "dry")
+            and e.get("status") not in ("draft", "dry")
+            and (e.get("status") == "sent" or e.get("mode") == "send")
+        }
         keep = [r for r in out if str(r.get("email", "")).lower() not in done]
         sent_before = len(out) - len(keep)
         out = keep
@@ -984,8 +1073,9 @@ def clear_logs():
     count = len(load_log())
     if LOG_FILE.exists():
         LOG_FILE.unlink()
+    delivery.clear_delivery()
     if count:
-        add_event("clear_logs", f"清空了 {count} 条发送日志")
+        add_event("clear_logs", f"清空了 {count} 条发送日志及退信/回复状态")
     return {"ok": True}
 
 
@@ -993,7 +1083,7 @@ def clear_logs():
 def contacts():
     rows = recent_logs()
     view = delivery.contacts_view(rows)
-    counts = {"sent": 0, "replied": 0, "bounced": 0}
+    counts = {"sent": 0, "replied": 0, "auto_replied": 0, "bounced": 0}
     for row in view:
         counts[row["status"]] = counts.get(row["status"], 0) + 1
     return {"contacts": view[:500], "counts": counts, "last_scan": delivery.last_scan(),
@@ -1028,17 +1118,49 @@ def inbox_scan(data: dict = None):
 @app.get("/api/report/export")
 def export_report():
     logs = recent_logs()
+    summary_rows = delivery.contacts_view(logs)
     wb = openpyxl.Workbook()
-    ws = wb.active
-    ws.title = f"投递记录（最近{RECENT_DAYS}天）"
+    header_font = Font(bold=True, color="FFFFFF")
+    header_fill = PatternFill("solid", start_color="1A4B8C")
+
+    # 工作表 1：按公司汇总（含退信、自动回执、真人回复状态）
+    ws_sum = wb.active
+    ws_sum.title = f"投递汇总（最近{RECENT_DAYS}天）"
+    sum_headers = ["公司", "收件人邮箱", "状态", "已投次数", "最近投递时间", "回复/退信详情", "事件时间"]
+    ws_sum.append(sum_headers)
+    for i, w in enumerate([28, 34, 12, 10, 20, 44, 20], 1):
+        ws_sum.column_dimensions[get_column_letter(i)].width = w
+    for c in ws_sum[1]:
+        c.font = header_font
+        c.fill = header_fill
+    status_cn = {
+        "replied": "已回复",
+        "auto_replied": "自动回执",
+        "bounced": "退信",
+        "sent": "已投递",
+    }
+    for row in summary_rows:
+        ws_sum.append([
+            row.get("company", ""),
+            row.get("email", ""),
+            status_cn.get(row.get("status", "sent"), "已投递"),
+            row.get("sent_count", 0),
+            row.get("sent_at", ""),
+            row.get("detail", ""),
+            row.get("event_at", ""),
+        ])
+    ws_sum.freeze_panes = "A2"
+
+    # 工作表 2：逐封发送明细
+    ws = wb.create_sheet(title=f"发送明细（最近{RECENT_DAYS}天）")
     headers = ["时间", "公司", "收件人邮箱", "邮件主题", "方式", "结果", "备注"]
     ws.append(headers)
     widths = [20, 28, 34, 44, 10, 8, 40]
     for i, w in enumerate(widths, 1):
         ws.column_dimensions[get_column_letter(i)].width = w
     for c in ws[1]:
-        c.font = Font(bold=True, color="FFFFFF")
-        c.fill = PatternFill("solid", start_color="1A4B8C")
+        c.font = header_font
+        c.fill = header_fill
     for e in logs:
         ws.append([
             e.get("time", ""), e.get("company", ""), e.get("email", ""),
@@ -1048,6 +1170,7 @@ def export_report():
             e.get("error", ""),
         ])
     ws.freeze_panes = "A2"
+
     buf = io.BytesIO()
     wb.save(buf)
     fname = quote(f"ResumeMailer投递记录-最近{RECENT_DAYS}天-{date.today():%Y%m%d}.xlsx")

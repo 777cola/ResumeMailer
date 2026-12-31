@@ -2,9 +2,14 @@
 import json
 from datetime import datetime
 import os
+import threading
 from pathlib import Path
 from dataclasses import dataclass, asdict
 from typing import Optional
+
+_CONFIG_LOCK = threading.RLock()
+_LOG_LOCK = threading.RLock()
+_EVENT_LOCK = threading.RLock()
 
 # 数据目录（支持环境变量覆盖，用于 Docker 部署）
 _DATA_DIR = os.environ.get("RESUMEMAILER_DATA")
@@ -102,7 +107,7 @@ AI_PRESETS = {
     },
 }
 
-# 默认正文模板（通用示例）
+# 默认正文模板（跨专业通用，按场景提供 4 个预设）
 _LEGACY_BODY_TEMPLATES = ("""尊敬的招聘负责人：
 
 您好！
@@ -118,13 +123,14 @@ _LEGACY_BODY_TEMPLATES = ("""尊敬的招聘负责人：
 {邮箱}
 {电话}""",)   # 旧版默认正文；没改过的人才升级
 
-DEFAULT_BODY_TEMPLATE = """尊敬的招聘负责人：
+BODY_PRESETS = {
+    "通用实习": """尊敬的招聘负责人：
 
 您好！
 
-我是{姓名}，{学校}{专业}专业{年级}学生（2027年毕业），现申请贵公司的实习岗位。
+我是{姓名}，{学校}{专业}专业{年级}学生，现申请贵公司{公司名}的{岗位}。
 
-我具备扎实的金融理论基础，熟练使用Wind、Choice等金融数据终端及Excel数据处理工具，有良好的英语读写能力和团队协作精神。希望能获得面试机会，进一步沟通我的背景与贵公司岗位的匹配度。
+在校期间我系统学习了专业课程，具备扎实的数据整理、文档撰写与团队协作能力，能够快速上手并稳定产出。希望能获得面试机会，进一步交流我的背景与岗位的匹配度。
 
 随信附上我的简历，敬请查阅。期待您的回复！
 
@@ -132,7 +138,59 @@ DEFAULT_BODY_TEMPLATE = """尊敬的招聘负责人：
 敬礼
 
 {姓名}
-{邮箱}"""
+电话：{电话}
+邮箱：{邮箱}""",
+    "技术研发": """尊敬的招聘负责人：
+
+您好！
+
+我是{姓名}，{学校}{专业}专业{年级}学生，看到贵公司{公司名}在招{岗位}，希望申请该机会。
+
+在校期间我完成过多个软件与工程实践项目，熟悉常用开发语言、数据库及协作流程，注重代码可读性与问题排查效率。希望能获得面试机会，进一步介绍我的项目经历。
+
+随信附上我的简历，敬请查阅。期待您的回复！
+
+此致
+敬礼
+
+{姓名}
+电话：{电话}
+邮箱：{邮箱}""",
+    "金融商科": """尊敬的招聘负责人：
+
+您好！
+
+我是{姓名}，{学校}{专业}专业{年级}学生，现申请贵公司{公司名}的{岗位}。
+
+我具备扎实的金融理论基础，熟练使用 Wind、Choice 等金融数据终端及 Excel 数据处理工具，有良好的英语读写能力和团队协作精神。希望能获得面试机会，进一步沟通我的背景与贵公司岗位的匹配度。
+
+随信附上我的简历，敬请查阅。期待您的回复！
+
+此致
+敬礼
+
+{姓名}
+电话：{电话}
+邮箱：{邮箱}""",
+    "校招全职": """尊敬的招聘负责人：
+
+您好！
+
+我是{姓名}，{学校}{专业}专业{年级}应届毕业生，现应聘贵公司{公司名}的{岗位}。
+
+在校期间我通过专业学习与实习实践积累了扎实的功底与项目推进经验，责任心强，能够迅速融入团队开展工作。希望能获得面试机会，进一步交流我的经历与思考。
+
+随信附上我的简历，敬请查阅。期待您的回复！
+
+此致
+敬礼
+
+{姓名}
+电话：{电话}
+邮箱：{邮箱}""",
+}
+
+DEFAULT_BODY_TEMPLATE = BODY_PRESETS["通用实习"]
 
 # 默认主题模板：Excel 里没填主题时用它
 DEFAULT_SUBJECT_TEMPLATE = "实习申请-{姓名}-{学校}-{专业}"
@@ -177,7 +235,7 @@ class AppConfig:
     ai: AIConfig = None
     user: UserInfo = None
     body_template: str = ""
-    body_mode: str = "fixed"       # "fixed"=所有邮件正文一模一样（默认）；"vars"=按收件人定制
+    body_mode: str = "vars"        # "vars"=按收件人替换变量（默认）；"fixed"=所有邮件正文一模一样
     body_confirmed_at: str = ""    # 用户点过「保存正文与主题」的时间
     subject_template: str = ""
     send_rate: int = DEFAULT_RATE
@@ -219,19 +277,25 @@ def load_events() -> list:
 
 def add_event(kind: str, text: str) -> dict:
     """记一条系统操作（恢复出厂、清空日志这类），返回这条记录"""
-    _ensure_dir()
-    events = load_events()
-    entry = {"time": datetime.now().strftime("%Y-%m-%d %H:%M"), "type": kind, "text": text}
-    events.insert(0, entry)
-    events = events[:MAX_EVENTS]
-    tmp = EVENT_FILE.with_suffix(".tmp")
-    tmp.write_text(json.dumps(events, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(tmp, EVENT_FILE)
-    try:
-        os.chmod(EVENT_FILE, 0o600)
-    except OSError:
-        pass
-    return entry
+    with _EVENT_LOCK:
+        _ensure_dir()
+        events = load_events()
+        entry = {"time": datetime.now().strftime("%Y-%m-%d %H:%M"), "type": kind, "text": text}
+        events.insert(0, entry)
+        events = events[:MAX_EVENTS]
+        tmp = EVENT_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(events, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(tmp, EVENT_FILE)
+        try:
+            os.chmod(EVENT_FILE, 0o600)
+        except OSError:
+            pass
+        return entry
+
+
+def ai_needs_api_key(provider: str) -> bool:
+    """本地 Ollama 不需要 API Key，其余提供商都需要"""
+    return provider != "Ollama（本地）"
 
 
 def ai_base_url(provider: str, custom: str = "") -> str:
@@ -257,7 +321,7 @@ def load_config() -> AppConfig:
                              if k in ("provider", "api_key", "model", "base_url")})
         cfg.user = UserInfo(**data.get("user", {}))
         cfg.body_template = data.get("body_template", DEFAULT_BODY_TEMPLATE)
-        cfg.body_mode = data.get("body_mode") if data.get("body_mode") in ("vars", "fixed") else "fixed"
+        cfg.body_mode = data.get("body_mode") if data.get("body_mode") in ("vars", "fixed") else "vars"
         cfg.body_confirmed_at = data.get("body_confirmed_at", "")
         cfg.subject_template = data.get("subject_template", DEFAULT_SUBJECT_TEMPLATE)
         cfg.send_rate = data.get("send_rate", DEFAULT_RATE)
@@ -280,55 +344,65 @@ def load_config() -> AppConfig:
 
 
 def save_config(cfg: AppConfig):
-    _ensure_dir()
-    data = {
-        "email": asdict(cfg.email),
-        "ai": asdict(cfg.ai),
-        "user": asdict(cfg.user),
-        "body_template": cfg.body_template,
-        "body_mode": cfg.body_mode,
-        "body_confirmed_at": cfg.body_confirmed_at,
-        "subject_template": cfg.subject_template,
-        "send_rate": cfg.send_rate,
-        "daily_limit": cfg.daily_limit,
-        "cc_self": cfg.cc_self,
-        "last_attachments": cfg.last_attachments,
-        "last_recipients": cfg.last_recipients,
-        "last_test_at": cfg.last_test_at,
-    }
-    tmp = CONFIG_FILE.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(tmp, CONFIG_FILE)
-    try:  # 授权码与 API Key 落盘，仅本人可读
-        os.chmod(CONFIG_FILE, 0o600)
-    except OSError:
-        pass
+    with _CONFIG_LOCK:
+        _ensure_dir()
+        data = {
+            "email": asdict(cfg.email),
+            "ai": asdict(cfg.ai),
+            "user": asdict(cfg.user),
+            "body_template": cfg.body_template,
+            "body_mode": cfg.body_mode,
+            "body_confirmed_at": cfg.body_confirmed_at,
+            "subject_template": cfg.subject_template,
+            "send_rate": cfg.send_rate,
+            "daily_limit": cfg.daily_limit,
+            "cc_self": cfg.cc_self,
+            "last_attachments": cfg.last_attachments,
+            "last_recipients": cfg.last_recipients,
+            "last_test_at": cfg.last_test_at,
+        }
+        tmp = CONFIG_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(tmp, CONFIG_FILE)
+        try:  # 授权码与 API Key 落盘，仅本人可读
+            os.chmod(CONFIG_FILE, 0o600)
+        except OSError:
+            pass
 
 
 def load_log() -> list:
-    if not LOG_FILE.exists():
-        return []
-    try:
-        return json.loads(LOG_FILE.read_text(encoding="utf-8"))
-    except Exception:
-        return []
+    with _LOG_LOCK:
+        if not LOG_FILE.exists():
+            return []
+        try:
+            return json.loads(LOG_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            return []
 
 
 MAX_LOG = 20000
 
 
 def append_logs(entries: list):
-    """批量落盘，避免每封信重写整个日志文件"""
+    """线程安全 + 原子落盘，避免中途退出丢进度或把日志写坏"""
     if not entries:
         return
-    logs = load_log()
-    logs.extend(entries)
-    if len(logs) > MAX_LOG:
-        logs = logs[-MAX_LOG:]
-    try:
-        LOG_FILE.write_text(json.dumps(logs, ensure_ascii=False, indent=2), encoding="utf-8")
-    except OSError:
-        pass
+    with _LOG_LOCK:
+        _ensure_dir()
+        logs = load_log()
+        logs.extend(entries)
+        if len(logs) > MAX_LOG:
+            logs = logs[-MAX_LOG:]
+        try:
+            tmp = LOG_FILE.with_suffix(".tmp")
+            tmp.write_text(json.dumps(logs, ensure_ascii=False, indent=2), encoding="utf-8")
+            os.replace(tmp, LOG_FILE)
+            try:
+                os.chmod(LOG_FILE, 0o600)
+            except OSError:
+                pass
+        except OSError:
+            pass
 
 
 def append_log(entry: dict):
@@ -347,10 +421,14 @@ def sent_today() -> int:
 
 
 def already_contacted() -> dict:
-    """email(小写) -> 最近一次成功发送的时间，用于重复投递提醒"""
+    """email(小写) -> 最近一次成功发送的时间，用于重复投递提醒（草稿不计）"""
     out = {}
     for e in load_log():
-        if not e.get("success") or e.get("mode") != "send":
+        if not e.get("success"):
+            continue
+        if e.get("mode") in ("draft", "dry") or e.get("status") in ("draft", "dry"):
+            continue
+        if e.get("mode") != "send" and e.get("status") != "sent":
             continue
         for a in str(e.get("email", "")).lower().split(","):
             a = a.strip()

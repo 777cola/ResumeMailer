@@ -833,17 +833,16 @@ def test_safe_filename_cross_platform():
 
 
 def test_default_body_template_contents():
-    """默认正文就是用户给的那封：段落、变量、落款都要在"""
+    """默认正文跨专业通用，同时提供 4 套场景预设"""
     import config
     t = config.DEFAULT_BODY_TEMPLATE
     assert t.startswith("尊敬的招聘负责人：")
-    assert "我是{姓名}，{学校}{专业}专业{年级}学生（2027年毕业），现申请贵公司的实习岗位。" in t
-    assert "我具备扎实的金融理论基础，熟练使用Wind、Choice等金融数据终端及Excel数据处理工具" in t
-    assert "随信附上我的简历，敬请查阅。期待您的回复！" in t
-    assert "此致\n敬礼" in t
-    assert t.rstrip().endswith("{姓名}\n{邮箱}")
-    assert "XXX" not in t            # 占位符已经换成变量，不会发出「我是XXX」
-    assert "「" not in t and "」" not in t
+    assert "{姓名}" in t and "{学校}" in t and "{公司名}" in t and "{岗位}" in t
+    assert "2027年毕业" not in t and "Wind" not in t
+    assert "XXX" not in t and "「" not in t and "」" not in t
+    for name in ("通用实习", "技术研发", "金融商科", "校招全职"):
+        assert name in config.BODY_PRESETS and "{姓名}" in config.BODY_PRESETS[name]
+    assert "Wind" in config.BODY_PRESETS["金融商科"]
 
 
 def test_render_email_fixed_body_mode():
@@ -892,7 +891,7 @@ def test_factory_reset_backs_up_and_restores_defaults():
 
         fresh = config.load_config()
         assert fresh.email.email == "" and fresh.email.auth_code == ""
-        assert fresh.body_mode == "fixed"
+        assert fresh.body_mode == "vars"
         assert fresh.last_recipients == []
         assert fresh.body_template == config.DEFAULT_BODY_TEMPLATE
         assert config.load_log() == []
@@ -931,6 +930,245 @@ def test_onboarding_body_step_honest():
     assert server._body_step_done(cfg(config.DEFAULT_BODY_TEMPLATE, confirmed="2026-10-25 09:00")) is True
     assert server._body_step_done(cfg("没有花括号的成稿")) is True
     assert server._body_step_done(cfg(config.DEFAULT_BODY_TEMPLATE, subject="")) is False
+
+
+def test_email_test_endpoint_wired_and_split():
+    """/api/email/test 不能 NameError，且 SMTP 成功 + IMAP 失败应返回 200 并给出独立状态"""
+    from fastapi.testclient import TestClient
+    import server
+
+    orig = server.test_connection_detail
+    client = TestClient(server.app)
+    try:
+        server.test_connection_detail = lambda cfg: {
+            "ok": True,
+            "smtp": {"ok": True, "msg": "SMTP 正常"},
+            "imap": {"ok": False, "msg": "IMAP 未开", "skipped": False},
+            "msg": "SMTP 已连通，可以直接发信。IMAP 未开",
+        }
+        r = client.post("/api/email/test", json={"email": "a@qq.com", "auth_code": "code"})
+        assert r.status_code == 200, r.text
+        d = r.json()
+        assert d["ok"] is True and d["smtp"]["ok"] is True and d["imap"]["ok"] is False
+
+        server.test_connection_detail = lambda cfg: {
+            "ok": False,
+            "smtp": {"ok": False, "msg": "认证失败"},
+            "imap": {"ok": False, "msg": "IMAP 未开", "skipped": False},
+            "msg": "认证失败",
+        }
+        r2 = client.post("/api/email/test", json={"email": "a@qq.com", "auth_code": "bad"})
+        assert r2.status_code == 400, r2.text
+    finally:
+        server.test_connection_detail = orig
+
+
+def test_csrf_origin_guard():
+    """跨站 Origin 请求必须被 403 拦截，本机同端口允许"""
+    from fastapi.testclient import TestClient
+    import server
+
+    client = TestClient(server.app)
+    bad = client.post("/api/reset", headers={"Host": "127.0.0.1:8765", "Origin": "https://evil.example"})
+    assert bad.status_code == 403, bad.text
+    bad_ref = client.post("/api/reset", headers={"Host": "127.0.0.1:8765", "Referer": "https://evil.example/page"})
+    assert bad_ref.status_code == 403, bad_ref.text
+    ok = client.get("/api/events", headers={"Host": "localhost:8765", "Origin": "http://127.0.0.1:8765"})
+    assert ok.status_code == 200, ok.text
+
+
+def test_drafts_not_counted_as_sent_or_blocked_by_daily_limit():
+    """存草稿不计入已投递，且不被每日发信上限拦截"""
+    import tempfile
+    import engine.delivery as d
+    from config import EmailConfig
+
+    old_file = d.FILE
+    d.FILE = Path(tempfile.mkdtemp()) / "delivery.json"
+    try:
+        logs = [
+            {"success": True, "email": "draft@x.com", "company": "草稿司", "time": "2026-10-20T10:00:00", "mode": "draft", "status": "draft"},
+            {"success": True, "email": "sent@x.com", "company": "已发司", "time": "2026-10-20T10:01:00", "mode": "send", "status": "sent"},
+        ]
+        view = d.contacts_view(logs)
+        assert [r["email"] for r in view] == ["sent@x.com"], view
+    finally:
+        d.FILE = old_file
+
+    class FakeSink:
+        saved = []
+        box = "Drafts"
+        def __init__(self, cfg): pass
+        def append(self, msg): FakeSink.saved.append(msg["To"])
+        def close(self): pass
+
+    orig_sink = sender._DraftSink
+    sender._DraftSink = FakeSink
+    try:
+        recs = [{"company": "A", "email": "a@x.com"}, {"company": "B", "email": "b@x.com"}]
+        out = sender.send_batch(EmailConfig(email="me@qq.com"), recs, "hi", "s", [],
+                                send_mode="draft", rate=600, daily_limit=1, daily_sent=5)
+        assert [r["status"] for r in out["results"]] == ["draft", "draft"], out["results"]
+        assert out["stopped"] == ""
+    finally:
+        sender._DraftSink = orig_sink
+
+
+def test_jobs_persist_log_incrementally():
+    """发完一封立即原子落盘，中途崩溃已发的记录不能丢"""
+    import engine.jobs as jobs
+
+    written = []
+    orig_append = jobs.append_logs
+    orig_send = jobs.send_batch
+
+    def fake_append(entries):
+        written.extend(entries)
+
+    def fake_send(**kw):
+        kw["progress"]({"company": "A", "email": "a@x.com", "status": "sent", "success": True, "error": "", "subject": "s"})
+        raise RuntimeError("模拟中途崩溃")
+
+    jobs.append_logs = fake_append
+    jobs.send_batch = fake_send
+    job = {"id": "j1", "status": "running", "mode": "send", "total": 2, "done": 0,
+           "success": 0, "failed": 0, "skipped": 0, "started_at": "", "finished_at": "",
+           "error": "", "stopped": "", "draft_box": "", "results": [], "cancel": threading.Event()}
+    try:
+        jobs._run(job, None, [], "b", "s", [], 60, {}, 0, False)
+    finally:
+        jobs.append_logs = orig_append
+        jobs.send_batch = orig_send
+    assert job["status"] == "error"
+    assert len(written) == 1 and written[0]["email"] == "a@x.com", written
+
+
+def test_bounce_ignores_system_addrs_and_detects_auto_reply():
+    """退信兜底排除系统邮箱；自动回执与真人回复分开计数"""
+    import tempfile
+    from engine.bounce import parse_bounce_message, scan_inbox
+    import engine.delivery as d
+    from config import EmailConfig
+
+    raw = """From: postmaster@163.com
+Subject: 无法投递
+Content-Type: text/plain; charset=utf-8
+
+联系 support@163.com 或 mailer-daemon@163.com。目标地址 hr@realdead.com 不存在。
+""".encode("utf-8")
+    rows = parse_bounce_message(_parse(raw), "me@163.com", contacted={"hr@realdead.com"})
+    assert [r["email"] for r in rows] == ["hr@realdead.com"], rows
+
+    auto_hdr = (
+        b"From: HR <hr@auto.com>\n"
+        b"Subject: =?utf-8?B?6Ieq5Yqo5Zue5aSN77ya566A5Y6G5bey5pS25Yiw?=\n"
+        b"Auto-Submitted: auto-replied\n"
+        b"Date: Wed, 21 Oct 2026 09:00:00 +0800\n\n"
+    )
+    human_hdr = (
+        b"From: HR <hr@human.com>\n"
+        b"Subject: Interview Invitation\n"
+        b"Date: Wed, 21 Oct 2026 10:00:00 +0800\n\n"
+    )
+
+    class FakeConn:
+        def select(self, *a, **k): return ("OK", [b"1"])
+        def search(self, charset, crit): return ("OK", [b"1 2"])
+        def fetch(self, uid, what):
+            if b"," in uid:
+                return ("OK", [(b"1 (BODY[] {1}", auto_hdr), (b"2 (BODY[] {1}", human_hdr), b")"])
+            return ("OK", [(b"1 (BODY", auto_hdr if uid == b"1" else human_hdr), b")"])
+        def logout(self): pass
+
+    out = scan_inbox(EmailConfig(email="me@qq.com", auth_code="x"),
+                     {"hr@auto.com", "hr@human.com"}, conn=FakeConn())
+    by_mail = {r["email"]: r for r in out["replies"]}
+    assert by_mail["hr@auto.com"]["auto"] is True
+    assert by_mail["hr@human.com"]["auto"] is False
+
+    old_file = d.FILE
+    d.FILE = Path(tempfile.mkdtemp()) / "delivery.json"
+    try:
+        stats = d.apply_scan([], out["replies"])
+        assert stats["new_replied"] == 1 and stats["new_auto_replied"] == 1, stats
+        view = {r["email"]: r for r in d.contacts_view([])}
+        assert view["hr@auto.com"]["status"] == "auto_replied"
+        assert view["hr@human.com"]["status"] == "replied"
+    finally:
+        d.FILE = old_file
+
+
+def test_ai_plain_text_string_ollama_nokey_and_note_preserved():
+    """纯文本材料传字符串 content、保留 note、Ollama 免 Key、正文对话加载 body_soul"""
+    import engine.ai_filler as af
+    from fastapi.testclient import TestClient
+    import server
+
+    captured = {}
+
+    class Resp:
+        status_code = 200
+        def __init__(self, txt): self.txt = txt
+        def json(self): return {"choices": [{"message": {"content": self.txt}}]}
+
+    orig_post = af.httpx.post
+    try:
+        af.httpx.post = lambda url, headers=None, json=None, timeout=None: (
+            captured.update({"url": url, "headers": headers, "json": json})
+            or Resp('[{"company":"A","email":"","note":"材料里没有邮箱"}]')
+        )
+        rows = af.ai_extract_files("Ollama（本地）", "", "qwen2.5", [{"kind": "text", "name": "a.txt", "text": "A 招人"}])
+        assert rows[0]["note"] == "材料里没有邮箱", rows
+        assert isinstance(captured["json"]["messages"][1]["content"], str), captured["json"]["messages"][1]
+        assert "localhost:11434" in captured["url"]
+
+        # 正文对话合并连续 user 消息并注入 body_soul.md
+        af.httpx.post = lambda url, headers=None, json=None, timeout=None: (
+            captured.update({"json": json}) or Resp("改写后的正文")
+        )
+        client = TestClient(server.app)
+        res = client.post("/api/ai/body-chat", json={
+            "provider": "Ollama（本地）", "model": "qwen2.5", "api_key": "",
+            "current_body": "旧正文",
+            "history": [{"role": "user", "content": "改短一点"}, {"role": "user", "content": "突出量化"}],
+        })
+        assert res.status_code == 200, res.text
+        msgs = captured["json"]["messages"]
+        assert "正文代笔" in msgs[0]["content"]
+        assert len(msgs) == 2 and msgs[1]["role"] == "user" and "突出量化" in msgs[1]["content"]
+    finally:
+        af.httpx.post = orig_post
+
+
+def test_preview_pagination_and_export_two_sheets():
+    """预览支持分页和仅看问题行；导出 Excel 包含投递汇总和发送明细两张表"""
+    from fastapi.testclient import TestClient
+    import server
+
+    client = TestClient(server.app)
+    recs = [
+        {"seq": 1, "company": "A", "email": "a@example.com", "vars": {"岗位": "研发"}},
+        {"seq": 2, "company": "B", "email": "bad-email", "vars": {"岗位": "量化"}},
+        {"seq": 3, "company": "C", "email": "c@example.com", "vars": {"岗位": "运营"}},
+    ]
+    r = client.post("/api/preview", json={
+        "recipients": recs, "body": "你好 {公司名} {岗位}", "subject": "申请-{岗位}",
+        "body_mode": "vars", "limit": 1, "offset": 1,
+    })
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert len(d["items"]) == 1 and d["items"][0]["company"] == "B" and d["issue_count"] == 1
+
+    r_iss = client.post("/api/preview", json={
+        "recipients": recs, "body": "你好 {公司名} {岗位}", "subject": "申请-{岗位}",
+        "body_mode": "vars", "limit": 5, "only_issues": True,
+    })
+    assert [x["company"] for x in r_iss.json()["items"]] == ["B"]
+
+    exp = client.get("/api/report/export")
+    assert exp.status_code == 200
+    wb = openpyxl.load_workbook(io.BytesIO(exp.content))
+    assert len(wb.sheetnames) == 2 and "汇总" in wb.sheetnames[0] and "明细" in wb.sheetnames[1]
 
 
 if __name__ == "__main__":
